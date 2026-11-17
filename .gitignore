@@ -41,7 +41,6 @@ build/
 *.hprof
 **/target/
 
-docs/
 README.md
 ### Generated Java / IDE output ###
 **/bin/
