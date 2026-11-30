@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('doctor', 'test', 'verify', 'build', 'run', 'db-up', 'db-stop')]
+    [ValidateSet('doctor', 'test', 'verify', 'build', 'run', 'db-up', 'db-seed-catalog', 'db-stop')]
     [string]$Action = 'doctor'
 )
 $ErrorActionPreference = 'Stop'
@@ -71,6 +71,20 @@ try {
             Assert-Docker
             if (!(Test-Path -LiteralPath '.env')) { throw 'Copy .env.example to .env and set a local password first.' }
             Invoke-Native docker @('compose', 'up', '-d', '--wait')
+        }
+        'db-seed-catalog' {
+            Assert-Docker
+            $savedOutputEncoding = $OutputEncoding
+            try {
+                $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+                Get-Content -Raw -Encoding UTF8 'fitora-bootstrap/src/main/resources/demo/catalog-products.sql' |
+                    docker compose exec -T postgres sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+                if ($LASTEXITCODE -ne 0) {
+                    throw 'Catalog seed failed. Start the application to apply Flyway migrations, then retry.'
+                }
+            } finally {
+                $OutputEncoding = $savedOutputEncoding
+            }
         }
         'db-stop' { Invoke-Native docker @('compose', 'stop') }
     }

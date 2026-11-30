@@ -1,0 +1,218 @@
+{
+  ".github/workflows/ci.yml": {
+    "mtime": 1793100657.578672,
+    "seen": 1794927441.391282,
+    "ast_hash": "e1f463123c971a8bd01451720c7885b8",
+    "semantic_hash": "e1f463123c971a8bd01451720c7885b8"
+  },
+  "compose.yaml": {
+    "mtime": 1793099730.616295,
+    "seen": 1794927441.391282,
+    "ast_hash": "967888a736dbdfda7828f871baa9c158",
+    "semantic_hash": "967888a736dbdfda7828f871baa9c158"
+  },
+  "fitora-bootstrap/pom.xml": {
+    "mtime": 1793100657.5806713,
+    "seen": 1794927441.391282,
+    "ast_hash": "922606118baec2d663b40c458675ca1b",
+    "semantic_hash": "922606118baec2d663b40c458675ca1b"
+  },
+  "fitora-bootstrap/src/main/java/vn/fitora/FitoraBackendApplication.java": {
+    "mtime": 1793099571.884589,
+    "seen": 1794927441.391282,
+    "ast_hash": "c3cc53a3aab8b63e949ba9dc8a17e9dd",
+    "semantic_hash": "c3cc53a3aab8b63e949ba9dc8a17e9dd"
+  },
+  "fitora-bootstrap/src/main/java/vn/fitora/bootstrap/security/SecurityConfiguration.java": {
+    "mtime": 1793099571.8865764,
+    "seen": 1794927441.391282,
+    "ast_hash": "c5a8ba95566f47a6bccc179e1bf0e2be",
+    "semantic_hash": "c5a8ba95566f47a6bccc179e1bf0e2be"
+  },
+  "fitora-bootstrap/src/main/resources/application-local.yml": {
+    "mtime": 1793099571.9005935,
+    "seen": 1794927441.391282,
+    "ast_hash": "c873993e8cd5b237be5ae57d6c99306d",
+    "semantic_hash": "c873993e8cd5b237be5ae57d6c99306d"
+  },
+  "fitora-bootstrap/src/main/resources/application.yml": {
+    "mtime": 1793099571.8992524,
+    "seen": 1794927441.391282,
+    "ast_hash": "dcfebb94ed3bc25cf6a091b0bb0a3b33",
+    "semantic_hash": "dcfebb94ed3bc25cf6a091b0bb0a3b33"
+  },
+  "fitora-bootstrap/src/test/java/vn/fitora/FoundationIT.java": {
+    "mtime": 1793100657.5816715,
+    "seen": 1794927441.391282,
+    "ast_hash": "1ee686436023bbf9d9cbcdf66922e70b",
+    "semantic_hash": "1ee686436023bbf9d9cbcdf66922e70b"
+  },
+  "fitora-bootstrap/src/test/java/vn/fitora/architecture/ModuleArchitectureTest.java": {
+    "mtime": 1793099730.6063085,
+    "seen": 1794927441.391282,
+    "ast_hash": "d8e92267a955a08850ad5490314475bf",
+    "semantic_hash": "d8e92267a955a08850ad5490314475bf"
+  },
+  "fitora-bootstrap/src/test/java/vn/fitora/bootstrap/security/SecurityConfigurationTest.java": {
+    "mtime": 1793099730.608295,
+    "seen": 1794927441.391282,
+    "ast_hash": "8e11f34a599509f074e1d40913b41b6c",
+    "semantic_hash": "8e11f34a599509f074e1d40913b41b6c"
+  },
+  "fitora-core-ai/pom.xml": {
+    "mtime": 1793099571.879415,
+    "seen": 1794927441.391282,
+    "ast_hash": "b652cff7d9b0c4e6543f72eeac786e53",
+    "semantic_hash": "b652cff7d9b0c4e6543f72eeac786e53"
+  },
+  "fitora-core-ai/src/main/java/vn/fitora/core/package-info.java": {
+    "mtime": 1793099571.889336,
+    "seen": 1794927441.391282,
+    "ast_hash": "80c1339f6b0c6fa40f456d6daf74021a",
+    "semantic_hash": "80c1339f6b0c6fa40f456d6daf74021a"
+  },
+  "fitora-domain-fashion/pom.xml": {
+    "mtime": 1793099571.880414,
+    "seen": 1794927441.391282,
+    "ast_hash": "cd26bda4e0589e17bf9585928bc0ef1f",
+    "semantic_hash": "cd26bda4e0589e17bf9585928bc0ef1f"
+  },
+  "fitora-domain-fashion/src/main/java/vn/fitora/fashion/package-info.java": {
+    "mtime": 1793099571.8917592,
+    "seen": 1794927441.391282,
+    "ast_hash": "e913205d536b644f164842cf5bc5a9cd",
+    "semantic_hash": "e913205d536b644f164842cf5bc5a9cd"
+  },
+  "fitora-infrastructure/pom.xml": {
+    "mtime": 1793099571.8814065,
+    "seen": 1794927441.391282,
+    "ast_hash": "9576c14786e847198121573cf6cbde24",
+    "semantic_hash": "9576c14786e847198121573cf6cbde24"
+  },
+  "fitora-infrastructure/src/main/java/vn/fitora/infrastructure/package-info.java": {
+    "mtime": 1793099571.8957791,
+    "seen": 1794927441.391282,
+    "ast_hash": "d0f9fd4000dd2a0483f0e0b2a0fb3d6e",
+    "semantic_hash": "d0f9fd4000dd2a0483f0e0b2a0fb3d6e"
+  },
+  "fitora-infrastructure/src/main/resources/db/migration/V1__create_module_schemas.sql": {
+    "mtime": 1793099571.8977704,
+    "seen": 1794927441.391282,
+    "ast_hash": "6be7534c2451626f20f36cd848285845",
+    "semantic_hash": "6be7534c2451626f20f36cd848285845"
+  },
+  "mvnw": {
+    "mtime": 1793098574.948725,
+    "seen": 1794927441.391282,
+    "ast_hash": "ab50dd89da7da2346b28003352eeeeeb",
+    "semantic_hash": "ab50dd89da7da2346b28003352eeeeeb"
+  },
+  "pom.xml": {
+    "mtime": 1793099571.8774028,
+    "seen": 1794927441.391282,
+    "ast_hash": "89100db1d24c12e31d6d30a2cecd480d",
+    "semantic_hash": "89100db1d24c12e31d6d30a2cecd480d"
+  },
+  "scripts/dev.ps1": {
+    "mtime": 1793100657.5776696,
+    "seen": 1794927441.391282,
+    "ast_hash": "fc2f98c02ae512ef6824d9c948847520",
+    "semantic_hash": "fc2f98c02ae512ef6824d9c948847520"
+  },
+  ".agents/skills/fitora-ai-provider-adapter/SKILL.md": {
+    "mtime": 1794335187.6947136,
+    "seen": 1794927441.391282,
+    "ast_hash": "d2748977ab43753e0cc8df048b7c6210",
+    "semantic_hash": "d2748977ab43753e0cc8df048b7c6210"
+  },
+  ".agents/skills/fitora-code-review/SKILL.md": {
+    "mtime": 1794335187.6927135,
+    "seen": 1794927441.391282,
+    "ast_hash": "9fe2bba8a72affedb2aa4a43278d6019",
+    "semantic_hash": "9fe2bba8a72affedb2aa4a43278d6019"
+  },
+  ".agents/skills/fitora-diagnosing-bugs/SKILL.md": {
+    "mtime": 1794336986.4136457,
+    "seen": 1794927441.391282,
+    "ast_hash": "1acf5c614d706fbade2e155abbbbb09c",
+    "semantic_hash": "1acf5c614d706fbade2e155abbbbb09c"
+  },
+  ".agents/skills/fitora-feature-design/SKILL.md": {
+    "mtime": 1794340957.9869092,
+    "seen": 1794927441.391282,
+    "ast_hash": "c4e52539248c3b5e428b646ce1938c31",
+    "semantic_hash": "c4e52539248c3b5e428b646ce1938c31"
+  },
+  ".agents/skills/fitora-postgres-persistence/SKILL.md": {
+    "mtime": 1794335187.6877148,
+    "seen": 1794927441.391282,
+    "ast_hash": "9ef3fce7c01b203fbbc2929b831a8502",
+    "semantic_hash": "9ef3fce7c01b203fbbc2929b831a8502"
+  },
+  ".agents/skills/fitora-security-review/SKILL.md": {
+    "mtime": 1794335187.6887138,
+    "seen": 1794927441.391282,
+    "ast_hash": "5b04f8d8ab524463cdf2e67c4a6a3b82",
+    "semantic_hash": "5b04f8d8ab524463cdf2e67c4a6a3b82"
+  },
+  ".agents/skills/fitora-testing/SKILL.md": {
+    "mtime": 1794335187.6877148,
+    "seen": 1794927441.391282,
+    "ast_hash": "da4fb6ec9c9b9366715f5341346580c7",
+    "semantic_hash": "da4fb6ec9c9b9366715f5341346580c7"
+  },
+  ".agents/skills/grilling/SKILL.md": {
+    "mtime": 1794340957.9819086,
+    "seen": 1794927441.391282,
+    "ast_hash": "bc6722d326ff0956852f697c79aba821",
+    "semantic_hash": "bc6722d326ff0956852f697c79aba821"
+  },
+  "AGENTS.md": {
+    "mtime": 1794342999.6157446,
+    "seen": 1794927441.391282,
+    "ast_hash": "3a4873f4ac341c92e9ff93e29d8c814f",
+    "semantic_hash": "3a4873f4ac341c92e9ff93e29d8c814f"
+  },
+  "PROJECT_STATUS.md": {
+    "mtime": 1794343009.4661708,
+    "seen": 1794927441.391282,
+    "ast_hash": "bcd722291a6c5aa9569a5006d718b120",
+    "semantic_hash": "bcd722291a6c5aa9569a5006d718b120"
+  },
+  "docs/ARCHITECTURE.md": {
+    "mtime": 1794328352.4820807,
+    "seen": 1794927441.391282,
+    "ast_hash": "6a702d28e94484a8877e0054a74a7b52",
+    "semantic_hash": "6a702d28e94484a8877e0054a74a7b52"
+  },
+  "docs/CONTEXT.md": {
+    "mtime": 1794328352.4850962,
+    "seen": 1794927441.391282,
+    "ast_hash": "18ebd786f62fa138b6b478585790fe44",
+    "semantic_hash": "18ebd786f62fa138b6b478585790fe44"
+  },
+  "docs/REQUIREMENTS.md": {
+    "mtime": 1794328387.2044566,
+    "seen": 1794927441.391282,
+    "ast_hash": "4da4d4255b2130fc56b77a29d7af4772",
+    "semantic_hash": "4da4d4255b2130fc56b77a29d7af4772"
+  },
+  "docs/adr/0001-modular-monolith.md": {
+    "mtime": 1794328352.4860952,
+    "seen": 1794927441.391282,
+    "ast_hash": "57f8e00760c9f8c4a16ec95977ae56b6",
+    "semantic_hash": "57f8e00760c9f8c4a16ec95977ae56b6"
+  },
+  "docs/adr/0002-streaming-turns-and-single-instance-mvp.md": {
+    "mtime": 1794328352.4870949,
+    "seen": 1794927441.391282,
+    "ast_hash": "04e18949bb2917b0e247e76e2dbc4948",
+    "semantic_hash": "04e18949bb2917b0e247e76e2dbc4948"
+  },
+  "docs/environment-verification.md": {
+    "mtime": 1793101708.3346908,
+    "seen": 1794927441.391282,
+    "ast_hash": "eadc1d8749ffdecf589bbe24989bae40",
+    "semantic_hash": "eadc1d8749ffdecf589bbe24989bae40"
+  }
+}
