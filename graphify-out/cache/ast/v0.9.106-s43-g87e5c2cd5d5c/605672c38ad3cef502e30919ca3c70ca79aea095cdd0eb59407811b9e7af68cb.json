@@ -1,1 +1,0 @@
-{"nodes": [{"id": "$graphify-root$_fitora_infrastructure_src_main_resources_db_migration_v1_create_module_schemas_sql", "label": "V1__create_module_schemas.sql", "file_type": "code", "source_file": "fitora-infrastructure/src/main/resources/db/migration/V1__create_module_schemas.sql", "source_location": null}], "edges": []}

@@ -90,7 +90,7 @@ CREATE INDEX product_catalog_order_idx
     ON fashion.product (in_stock DESC, price_vnd ASC, code ASC);
 ```
 
-- **Migration.** [V2](../fitora-infrastructure/src/main/resources/db/migration/V2__create_fashion_product.sql) chạy trên schema do [V1](../fitora-infrastructure/src/main/resources/db/migration/V1__create_module_schemas.sql) tạo. Dữ liệu giả được nạp riêng cho local demo và test để có thể kiểm soát bộ mẫu theo môi trường.
+- **Migration.** [V3](../fitora-infrastructure/src/main/resources/db/migration/V3__create_fashion_product.sql) chạy sau V2 của nhánh develop trên schema do [V1](../fitora-infrastructure/src/main/resources/db/migration/V1__create_module_schemas.sql) tạo. Dữ liệu giả được nạp riêng cho local demo và test để có thể kiểm soát bộ mẫu theo môi trường.
 - **Truy vấn.** Adapter JDBC gắn tham số qua prepared statement và đặt thời hạn truy vấn 5 giây. Thêm điều kiện loại và giá khi bộ lọc tương ứng có mặt. Dùng `ORDER BY in_stock DESC, price_vnd ASC, code ASC`, sau đó lấy 21 dòng với offset `(page - 1) * 20` tính bằng số nguyên 64-bit. Trả tối đa 20 dòng và đặt `nextPage` thành `null` nếu thiếu dòng thứ 21. Index phục vụ thứ tự duyệt mặc định. Đo truy vấn theo loại khi dữ liệu tăng để xác định có cần thêm index hay không. [PostgreSQL 17 về phân trang](https://www.postgresql.org/docs/17/queries-limit.html)
 - **Tính nhất quán.** Mỗi request dùng một truy vấn đọc. Trên cùng bộ dữ liệu, khóa chính giữ thứ tự ổn định giữa các trang. Khi giá, tồn kho hoặc tập sản phẩm thay đổi giữa hai request, phân trang theo offset có thể lặp hoặc bỏ qua mục. Giới hạn này phù hợp với bộ dữ liệu demo cố định.
 
@@ -117,7 +117,7 @@ Bộ mẫu dành cho test phân trang cần 22 áo khớp gồm 20 áo còn hàn
 ## Chạy demo local
 
 1. Chạy `.\scripts\dev.ps1 db-up` để khởi động PostgreSQL.
-2. Chạy `.\scripts\dev.ps1 run` để khởi động backend và áp dụng Flyway V2.
+2. Chạy `.\scripts\dev.ps1 run` để khởi động backend và áp dụng các migration Flyway.
 3. Mở cửa sổ PowerShell khác trong thư mục repo và chạy `.\scripts\dev.ps1 db-seed-catalog`. Có thể chạy lại lệnh này. Các mã đã tồn tại giữ dữ liệu hiện có.
 4. Gọi `GET http://localhost:8080/api/catalog/products?type=shirt&maxPrice=300000` từ Postman. Nếu `.env` đặt cổng khác, dùng cổng ứng dụng đã cấu hình. Gửi thêm `page=2` để mô phỏng nút **Xem thêm**.
 

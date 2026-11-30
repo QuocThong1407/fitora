@@ -5,6 +5,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.sql.Connection;
+import java.sql.DriverManager;
 import java.time.Duration;
 import java.util.List;
 
@@ -24,6 +25,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.DockerImageName;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -34,7 +36,8 @@ class FoundationIT {
     private static final String CATALOG = "/api/catalog/products";
 
     @Container
-    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17.11-bookworm");
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(
+            DockerImageName.parse("pgvector/pgvector:pg16").asCompatibleSubstituteFor("postgres"));
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
@@ -62,9 +65,44 @@ class FoundationIT {
                 String.class)).containsExactlyInAnyOrder("agent", "fashion");
         assertThat(flyway.info().applied())
                 .extracting(migration -> migration.getVersion().getVersion())
-                .containsExactly("1", "2");
+                .containsExactly("1", "2", "3");
+        assertThat(flyway.info().pending()).isEmpty();
         assertThat(flyway.validateWithResult().validationSuccessful).isTrue();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
+    }
+
+    @Test
+    void upgradesDevelopV2DatabaseToV3WithoutLosingProducts() throws Exception {
+        String databaseName = "catalog_upgrade";
+        jdbc.execute("CREATE DATABASE " + databaseName);
+        String url = POSTGRES.getJdbcUrl().replace("/" + POSTGRES.getDatabaseName(), "/" + databaseName);
+        Flyway baseline = Flyway.configure()
+                .dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword())
+                .target("2")
+                .load();
+        assertThat(baseline.migrate().migrationsExecuted).isEqualTo(2);
+
+        try (Connection connection = DriverManager.getConnection(url, POSTGRES.getUsername(), POSTGRES.getPassword());
+             var statement = connection.createStatement()) {
+            statement.executeUpdate("INSERT INTO fashion.products (name, category, price) VALUES ('Existing', 'shirt', 100)");
+        }
+
+        Flyway upgraded = Flyway.configure()
+                .dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword())
+                .load();
+        assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(1);
+        assertThat(upgraded.validateWithResult().validationSuccessful).isTrue();
+        try (Connection connection = DriverManager.getConnection(url, POSTGRES.getUsername(), POSTGRES.getPassword());
+             var statement = connection.createStatement()) {
+            try (var products = statement.executeQuery("SELECT count(*) FROM fashion.products")) {
+                assertThat(products.next()).isTrue();
+                assertThat(products.getInt(1)).isEqualTo(1);
+            }
+            try (var catalog = statement.executeQuery("SELECT count(*) FROM fashion.product")) {
+                assertThat(catalog.next()).isTrue();
+                assertThat(catalog.getInt(1)).isZero();
+            }
+        }
     }
 
     @Test
@@ -79,6 +117,18 @@ class FoundationIT {
     void managementAndApplicationEndpointsAreNotPublic() throws Exception {
         assertThat(get("/actuator/env").statusCode()).isEqualTo(401);
         assertThat(get("/api/v1/agents").statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void chatRequiresAuthenticationWithTheDevHeaderDisabled() throws Exception {
+        try (HttpClient client = HttpClient.newHttpClient()) {
+            HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/chat"))
+                    .header("Content-Type", "application/json")
+                    .header("X-User-Id", "11111111-1111-1111-1111-111111111111")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"message\":\"hello\"}"))
+                    .timeout(Duration.ofSeconds(15)).build();
+            assertThat(client.send(request, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(401);
+        }
     }
 
     @Test

@@ -42,6 +42,7 @@ build/
 **/target/
 
 README.md
+/graphify-out/
 ### Generated Java / IDE output ###
 **/bin/
 **/out/
