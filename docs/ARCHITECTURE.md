@@ -12,7 +12,7 @@ Use [CONTEXT.md](CONTEXT.md) for the project scope and objectives, [REQUIREMENTS
 | Modular monolith | The four modules run in one Spring Boot application. Bootstrap produces the executable JAR. Application modules communicate through Java calls in the same process. PostgreSQL and the live LLM provider are external dependencies. |
 | Hexagonal architecture | HTTP adapters call application use cases. Core and Fashion define outbound ports for capabilities they need. Infrastructure implements those ports. Bootstrap assembles the concrete application at startup. |
 
-The current repository contains the Maven structure, Spring Boot entry point, deny-by-default HTTP security, health endpoints, PostgreSQL configuration, the initial Flyway migration, and foundation tests. The catalog, agent runtime, protected workflow API, and live provider adapter are planned capabilities.
+The current repository contains the Maven structure, Spring Boot entry point, deny-by-default HTTP security, health endpoints, PostgreSQL configuration, Flyway migrations, and foundation tests. The public catalog search is implemented and backed by PostgreSQL. The agent runtime, protected workflow API, and live provider adapter are planned capabilities.
 
 ## Module Boundaries
 
@@ -40,6 +40,12 @@ flowchart TD
 | `fitora-bootstrap` | Spring Boot entry point, HTTP adapters and DTO mapping, Spring Security, runtime configuration, and application wiring | Resolves the authenticated principal, selects the provider, and registers concrete agents and tools at startup. Business and orchestration decisions remain in their owning modules. |
 
 A port belongs to the module that needs the capability. For example, Core owns the LLM port and the contracts for reading and writing conversations and runs. Fashion owns the catalog repository port. Infrastructure implements these ports and Bootstrap supplies the implementations to their consumers.
+
+### HTTP Response Contracts
+
+Bootstrap keeps shared HTTP contracts in `vn.fitora.bootstrap.api`. Numbered load-more endpoints can reuse `PagedResponse<T>` with `items` and a nullable `nextPage`. Each feature owns its item DTO and maps from its application model at the HTTP boundary.
+
+`ApiProblemResponses` produces `application/problem+json` responses with an HTTP status and a machine-readable `code`. `ApiExceptionHandler` maps the shared invalid-request-parameter exception to HTTP 400 with a `parameter` field. Fashion and Infrastructure use `CatalogException` with a reason for expected catalog failures. `CatalogExceptionHandler` maps those reasons and unexpected catalog failures to the same HTTP response format.
 
 Adding a fashion agent or tool should use the existing Core contracts when they cover the workflow. Changes to Core require an identified platform capability that applies beyond the new fashion behavior. Introduce packages and interfaces when the implementation has a concrete use for them.
 
@@ -107,7 +113,7 @@ The concurrency design must prevent inconsistent message ordering or context whe
 
 - Bootstrap binds provider configuration and selects the adapter. Infrastructure translates provider-specific types and errors. Core calls provider-independent contracts and handles unsupported capabilities explicitly. A deterministic implementation of the same port supports repeatable integration and workload tests.
 - Use a run deadline, per-dependency timeouts, bounded attempts for eligible failures, and limits on model and tool calls. Start a retry only when policy, remaining time, and the safety of repeating the operation allow it.
-- Require authorization on protected conversation, run, and tool access. The model's response is untrusted input to the runtime. Catalog lookup is read-only in the initial Stylist workflow.
+- Require authorization on protected conversation, run, and tool access. The model's response is untrusted input to the runtime. Bootstrap exposes the [public read-only catalog search](catalog-search-design.md). The Stylist uses the Fashion lookup in process when its tool is implemented.
 - Keep credentials outside source control. Use sanitized client errors and diagnostic events. Logs and metric labels should avoid credentials and raw conversation content.
 
 ## Deployment and Capacity
@@ -140,4 +146,4 @@ See [ADR 0002](adr/0002-streaming-turns-and-single-instance-mvp.md) for the deci
 
 ## Remaining Design Decisions
 
-The provider and model, identity mechanism, public Catalog API scope, stream framing, disconnect policy, interrupted-run recovery, and exact execution limits remain open in [REQUIREMENTS.md](REQUIREMENTS.md#open-decisions). The architecture defines their boundaries so each can be resolved in the relevant design. Record decisions that change the architecture in an ADR.
+The provider and model, identity mechanism, stream framing, disconnect policy, interrupted-run recovery, and exact execution limits remain open in [REQUIREMENTS.md](REQUIREMENTS.md#open-decisions). The architecture defines their boundaries so each can be resolved in the relevant design. Record decisions that change the architecture in an ADR.

@@ -91,7 +91,7 @@ These are expected benefits. Claims about reduced shopping time or faster develo
 
 ### Scope and Follow-up
 
-The first demonstration focuses on fashion advice and catalog discovery. Seeded records can support the demonstration, with the catalog as the source for product facts. Public catalog access remains an open MVP decision.
+The first demonstration focuses on fashion advice and catalog discovery. Seeded records can support the demonstration, with the catalog as the source for product facts. Shoppers can browse and filter the public catalog without signing in.
 
 Queueing is an implementation option if asynchronous execution enters scope. Define observable admission and run outcomes in the functional requirements, and workload targets and performance thresholds in the nonfunctional requirements and test plan. Provider-specific capability checks and integration choices belong in technical design. See the [Requirements](REQUIREMENTS.md) and [Project Objectives](#project-objectives).
 
@@ -110,7 +110,7 @@ This document defines the planned scope of Project 2. The scope includes the reu
 | Fashion Stylist demonstration | Accept a natural-language request about occasion, style, or budget, look up catalog products through a tool, and explain suggestions using retrieved product facts. Stream turn results to the client. Support follow-up turns, missing information, no matches, and unavailable catalog data. Seeded catalog records are acceptable. |
 | Verification and delivery | Deliver a runnable backend demo, architecture and API documentation, and test results. Cover module boundaries, runtime behavior, and database integration. Deploy with Docker on an Ubuntu VM or equivalent environment and evaluate a single backend instance. Collect logs and metrics needed to diagnose runs and report capacity under a defined workload. |
 
-The proposed first implementation slice is catalog search by product type and budget. The completed demonstration also needs the agent runtime, the catalog tool, a live provider, and conversation continuity.
+The first implementation slice is [public catalog search by product type and budget](catalog-search-design.md). The completed demonstration also needs the agent runtime, the catalog tool, a live provider, and conversation continuity.
 
 ### System Boundaries
 
@@ -130,8 +130,7 @@ Production storefront and mobile application development, checkout and payments,
 
 | Decision | Resolve in |
 | --- | --- |
-| Whether clients need a public Catalog API or the Stylist tool is the only catalog entry point in the MVP | Functional requirements and MVP scope |
-| Exact demo scenarios and acceptance criteria, including catalog filter semantics | Functional requirements |
+| Exact Stylist demo scenarios and acceptance criteria beyond the first catalog slice | Functional requirements |
 | Live provider and model selection, required capabilities, and provider quotas | Technical design |
 | Target workload, test environment, measurement duration, and pass/fail thresholds | Nonfunctional requirements and test plan |
 | Stream framing and client disconnect behavior | API and runtime technical design |
