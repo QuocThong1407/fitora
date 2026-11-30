@@ -41,8 +41,8 @@ build/
 *.hprof
 **/target/
 
-docs/
 README.md
+/graphify-out/
 ### Generated Java / IDE output ###
 **/bin/
 **/out/
