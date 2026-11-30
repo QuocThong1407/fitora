@@ -1,0 +1,118 @@
+// fitora-bootstrap/src/test/java/vn/fitora/bootstrap/chat/ChatControllerTest.java
+package vn.fitora.bootstrap.chat;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import vn.fitora.bootstrap.error.ApiExceptionHandler;
+import vn.fitora.bootstrap.security.SecurityConfiguration;
+import vn.fitora.core.Agent;
+import vn.fitora.core.AgentOrchestrator;
+import vn.fitora.core.AgentRequest;
+import vn.fitora.core.AgentResponse;
+import vn.fitora.core.AgentResponseType;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(controllers = ChatController.class)
+@Import({ SecurityConfiguration.class, ApiExceptionHandler.class, ChatControllerTest.TestAgents.class })
+@TestPropertySource(properties = "fitora.security.dev-user-header=true")
+class ChatControllerTest {
+    private static final String USER_ID = "11111111-1111-1111-1111-111111111111";
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Test
+    void returnsReplyAndGeneratesSessionId() throws Exception {
+        mvc.perform(post("/api/chat").header("X-User-Id", USER_ID)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"hi\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sessionId").isNotEmpty())
+                .andExpect(jsonPath("$.agent").value("test-agent"))
+                .andExpect(jsonPath("$.reply").value("echo:hi"));
+    }
+
+    @Test
+    void keepsProvidedSessionId() throws Exception {
+        UUID session = UUID.randomUUID();
+        mvc.perform(post("/api/chat").header("X-User-Id", USER_ID)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"sessionId\":\"" + session + "\",\"message\":\"hi\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sessionId").value(session.toString()));
+    }
+
+    @Test
+    void missingHeaderIsUnauthorized() throws Exception {
+        mvc.perform(post("/api/chat").contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"hi\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void invalidHeaderIsUnauthorized() throws Exception {
+        mvc.perform(post("/api/chat").header("X-User-Id", "not-a-uuid")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"hi\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void blankMessageIsBadRequest() throws Exception {
+        mvc.perform(post("/api/chat").header("X-User-Id", USER_ID)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void tooLongMessageIsBadRequest() throws Exception {
+        String longMessage = "a".repeat(4001);
+        mvc.perform(post("/api/chat").header("X-User-Id", USER_ID)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"" + longMessage + "\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void malformedBodyIsBadRequest() throws Exception {
+        mvc.perform(post("/api/chat").header("X-User-Id", USER_ID)
+                .contentType(MediaType.APPLICATION_JSON).content("{bad"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
+    }
+
+    @TestConfiguration
+    static class TestAgents {
+        @Bean
+        AgentOrchestrator agentOrchestrator() {
+            return new AgentOrchestrator(List.of(new Agent() {
+                @Override
+                public String name() {
+                    return "test-agent";
+                }
+
+                @Override
+                public Set<String> supportedIntents() {
+                    return Set.of("general");
+                }
+
+                @Override
+                public AgentResponse handle(AgentRequest request) {
+                    return new AgentResponse("echo:" + request.message(), AgentResponseType.TEXT,
+                            Map.of(), Map.of("agent", "test-agent"));
+                }
+            }));
+        }
+    }
+}
