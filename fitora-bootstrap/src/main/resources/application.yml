@@ -1,3 +1,4 @@
+# fitora-bootstrap/src/main/resources/application.yml
 spring:
   application:
     name: fitora-backend
@@ -22,12 +23,13 @@ spring:
   sql:
     init:
       mode: never
+  web:
+    error:
+      include-message: never
+      include-stacktrace: never
 server:
   port: ${FITORA_SERVER_PORT:8080}
   shutdown: graceful
-  error:
-    include-message: never
-    include-stacktrace: never
 management:
   endpoints:
     web:
@@ -38,3 +40,10 @@ management:
       show-details: never
       probes:
         enabled: true
+fitora:
+  llm:
+    provider: ${FITORA_LLM_PROVIDER:mock}
+    gemini:
+      api-key: ${GEMINI_API_KEY:}
+  security:
+    dev-user-header: ${FITORA_DEV_USER_HEADER:false}
