@@ -1,0 +1,10 @@
+# Project-scoped configuration for trusted FITORA checkouts.
+[agents]
+max_concurrent_threads_per_session = 4
+
+# Optional external reference lookup. Keep repository data and credentials out of queries.
+[mcp_servers.context7]
+url = "https://mcp.context7.com/mcp"
+required = false
+startup_timeout_sec = 5
+tool_timeout_sec = 20
