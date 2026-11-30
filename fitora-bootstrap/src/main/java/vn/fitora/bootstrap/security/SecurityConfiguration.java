@@ -20,12 +20,15 @@ import vn.fitora.bootstrap.catalog.CatalogController;
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfiguration {
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        // Authentication/JWT will be implemented with the first protected API.
-        return http
+    SecurityFilterChain securityFilterChain(HttpSecurity http,
+            @Value("${fitora.security.dev-user-header:false}") boolean devUserHeader) throws Exception {
+        // JWT will replace the temporary X-User-Id header filter.
+        http
+                .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/chat").authenticated()
                         .requestMatchers(HttpMethod.GET, CatalogController.PRODUCT_SEARCH_PATH).permitAll()
                         .anyRequest().denyAll())
                 .exceptionHandling(exceptions -> exceptions
