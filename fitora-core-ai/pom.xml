@@ -3,4 +3,8 @@
     <modelVersion>4.0.0</modelVersion>
     <parent><groupId>vn.fitora</groupId><artifactId>fitora-backend</artifactId><version>0.0.1-SNAPSHOT</version></parent>
     <artifactId>fitora-core-ai</artifactId>
+    <dependencies>
+        <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
+        <dependency><groupId>org.assertj</groupId><artifactId>assertj-core</artifactId><scope>test</scope></dependency>
+    </dependencies>
 </project>
