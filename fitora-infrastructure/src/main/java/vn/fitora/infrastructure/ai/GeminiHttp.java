@@ -11,6 +11,7 @@ import org.springframework.web.client.RestClientResponseException;
 
 final class GeminiHttp {
     private static final MediaType JSON_UTF8 = new MediaType(MediaType.APPLICATION_JSON, StandardCharsets.UTF_8);
+    private static final int MAX_ATTEMPTS = 5;
 
     private GeminiHttp() {
     }
@@ -30,15 +31,31 @@ final class GeminiHttp {
     }
 
     static String post(RestClient client, String path, String model, String jsonBody) {
+        for (int attempt = 1;; attempt++) {
+            try {
+                return client.post()
+                        .uri(path, model)
+                        .contentType(JSON_UTF8)
+                        .body(jsonBody)
+                        .retrieve()
+                        .body(String.class);
+            } catch (RestClientResponseException e) {
+                int status = e.getStatusCode().value();
+                boolean retryable = status == 429 || status == 503;
+                if (!retryable || attempt >= MAX_ATTEMPTS) {
+                    throw new IllegalStateException("Gemini API error: HTTP " + status);
+                }
+                sleep((status == 429 ? 15_000L : 2_000L) * attempt);
+            }
+        }
+    }
+
+    private static void sleep(long millis) {
         try {
-            return client.post()
-                    .uri(path, model)
-                    .contentType(JSON_UTF8)
-                    .body(jsonBody)
-                    .retrieve()
-                    .body(String.class);
-        } catch (RestClientResponseException e) {
-            throw new IllegalStateException("Gemini API error: HTTP " + e.getStatusCode().value());
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting to retry Gemini call");
         }
     }
 }

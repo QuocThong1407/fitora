@@ -1,4 +1,4 @@
-# fitora-bootstrap/src/main/resources/application.yml
+﻿# fitora-bootstrap/src/main/resources/application.yml
 spring:
   application:
     name: fitora-backend
@@ -46,7 +46,7 @@ fitora:
     gemini:
       api-key: ${GEMINI_API_KEY:}
       base-url: https://generativelanguage.googleapis.com/v1beta
-      model: gemini-2.5-flash
+      model: gemini-3.5-flash-lite
       embedding-model: gemini-embedding-001
   security:
     dev-user-header: ${FITORA_DEV_USER_HEADER:false}
