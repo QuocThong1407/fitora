@@ -1,0 +1,26 @@
+[
+  {
+    "name": "Áo thun cotton basic",
+    "category": "Áo thun",
+    "gender": "UNISEX",
+    "description": "Áo thun cotton 100%, form regular, dễ phối đồ.",
+    "styleTags": ["casual", "tối giản"],
+    "price": 199000,
+    "sizeChart": {
+      "unit": "cm",
+      "sizes": [
+        {"size": "S", "bust": 88, "waist": 70, "hip": 92, "length": 62,
+         "height_cm": [153, 160], "weight_kg": [43, 50]}
+      ]
+    }
+  },
+  {
+    "name": "Đầm midi hoa nhí",
+    "category": "Đầm",
+    "gender": "FEMALE",
+    "description": "Đầm midi tay phồng, họa tiết hoa nhí, phù hợp dạo phố.",
+    "styleTags": ["thanh lịch", "dạo phố"],
+    "price": 459000,
+    "sizeChart": null
+  }
+]

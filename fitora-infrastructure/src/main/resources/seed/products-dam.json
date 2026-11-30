@@ -1,0 +1,77 @@
+[
+  {"name":"Đầm suông công sở","category":"Đầm","gender":"FEMALE","description":"Đầm suông tay lỡ, dài ngang gối, vải tuyết mưa ít nhăn, kín đáo, mặc đi làm.","styleTags":["công sở","tối giản"],"price":399000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":88,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":90,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":92,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":94,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Đầm sơ mi thắt eo","category":"Đầm","gender":"FEMALE","description":"Đầm sơ mi cổ đức, có dây thắt eo, dài midi, vải cotton lụa thoáng mát.","styleTags":["công sở","thanh lịch"],"price":429000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":103,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":105,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":107,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":109,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Đầm bodycon ôm dáng","category":"Đầm","gender":"FEMALE","description":"Đầm bodycon cổ vuông, vải thun gân co giãn 4 chiều, ôm sát tôn đường cong.","styleTags":["dự tiệc","thanh lịch"],"price":449000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":85,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":87,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":89,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":91,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Đầm maxi hoa nhí","category":"Đầm","gender":"FEMALE","description":"Đầm maxi hoa nhí hai dây, vải voan mềm có lớp lót, hợp đi biển và dạo phố.","styleTags":["dạo phố","vintage"],"price":459000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":120,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":122,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":124,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":126,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Đầm xòe chấm bi","category":"Đầm","gender":"FEMALE","description":"Đầm xòe chấm bi cổ tròn, tay phồng nhẹ, phong cách retro nữ tính.","styleTags":["vintage","dạo phố"],"price":419000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":90,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":92,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":94,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":96,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Đầm satin cổ V midi","category":"Đầm","gender":"FEMALE","description":"Đầm satin cổ V dáng midi, bóng mượt, rủ nhẹ, hợp đi tiệc và sự kiện buổi tối.","styleTags":["dự tiệc","thanh lịch"],"price":549000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":105,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":107,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":109,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":111,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Đầm hai dây lụa","category":"Đầm","gender":"FEMALE","description":"Đầm hai dây lụa dài qua gối, dây vai chỉnh được, nhẹ nhàng cho buổi hẹn hò.","styleTags":["dạo phố","dự tiệc"],"price":389000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":98,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":100,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":102,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":104,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Đầm len dệt kim","category":"Đầm","gender":"FEMALE","description":"Đầm len dệt kim cổ lọ, ôm nhẹ, mềm ấm, hợp thời tiết se lạnh.","styleTags":["tối giản","thanh lịch"],"price":479000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":95,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":97,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":99,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":101,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Đầm sơ mi jean","category":"Đầm","gender":"FEMALE","description":"Đầm sơ mi jean mềm, cài cúc dọc thân, có thể thắt eo, phong cách trẻ trung.","styleTags":["casual","năng động"],"price":439000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":92,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":94,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":96,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":98,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Đầm thun suông basic","category":"Đầm","gender":"FEMALE","description":"Đầm thun suông cổ tròn, cotton co giãn, dáng ngắn thoải mái mặc hằng ngày.","styleTags":["casual","năng động"],"price":299000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":85,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":87,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":89,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":91,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Đầm ren dự tiệc","category":"Đầm","gender":"FEMALE","description":"Đầm ren tay dài có lớp lót, dáng ôm xòe nhẹ, sang trọng cho tiệc cưới và sự kiện.","styleTags":["dự tiệc","vintage"],"price":599000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":100,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":102,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":104,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":106,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Đầm peplum công sở","category":"Đầm","gender":"FEMALE","description":"Đầm peplum ôm eo, tay ngắn, vải tuyết mưa đứng form, lịch sự cho môi trường văn phòng.","styleTags":["công sở","thanh lịch"],"price":429000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":88,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":90,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":92,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":94,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Đầm cut-out cá tính","category":"Đầm","gender":"FEMALE","description":"Đầm ôm cut-out eo, vải thun dày, phong cách đường phố cá tính, hợp đi chơi tối.","styleTags":["streetwear","dự tiệc"],"price":469000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":90,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":92,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":94,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":96,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Đầm yếm kaki","category":"Đầm","gender":"FEMALE","description":"Đầm yếm kaki dáng chữ A, phối được với áo thun hoặc sơ mi bên trong, trẻ trung.","styleTags":["năng động","streetwear"],"price":379000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":85,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":87,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":89,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":91,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Đầm wrap quấn midi","category":"Đầm","gender":"FEMALE","description":"Đầm wrap cổ V thắt nơ bên hông, vải rủ, dáng midi, điều chỉnh được độ ôm.","styleTags":["thanh lịch","dạo phố"],"price":499000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":110,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":112,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":114,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":116,"height_cm":[164,170],"weight_kg":[58,64]}]}}
+]

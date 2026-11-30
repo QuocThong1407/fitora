@@ -1,0 +1,79 @@
+[
+  {"name":"Áo sơ mi nữ trắng basic tay dài","category":"Áo sơ mi","gender":"FEMALE","description":"Áo sơ mi trắng cotton poplin, form suông gọn, ít nhăn, hợp đi làm và phỏng vấn.","styleTags":["công sở","thanh lịch"],"price":289000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":60,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":62,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":64,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":66,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Áo sơ mi lụa nữ cổ nơ","category":"Áo sơ mi","gender":"FEMALE","description":"Áo sơ mi lụa satin mềm rủ, cổ nơ thắt tùy ý, hợp đi tiệc hoặc sự kiện.","styleTags":["thanh lịch","dự tiệc"],"price":359000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":60,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":62,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":64,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":66,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Áo sơ mi nữ croptop tay ngắn","category":"Áo sơ mi","gender":"FEMALE","description":"Áo sơ mi croptop tay ngắn, vải đũi mát, phối quần cạp cao hoặc chân váy.","styleTags":["năng động","dạo phố"],"price":229000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":48,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":50,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":52,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":54,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Áo sơ mi nữ kẻ sọc oversize","category":"Áo sơ mi","gender":"FEMALE","description":"Áo sơ mi kẻ sọc form rộng, mặc như áo khoác mỏng hoặc buộc vạt đều đẹp.","styleTags":["casual","vintage"],"price":319000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":66,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":68,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":70,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":72,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Áo sơ mi linen nữ tay lỡ cổ trụ","category":"Áo sơ mi","gender":"FEMALE","description":"Áo sơ mi linen cổ trụ tay lỡ, thoáng mát, hợp khí hậu nóng ẩm.","styleTags":["tối giản","công sở"],"price":299000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":60,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":62,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":64,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":66,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+
+  {"name":"Áo sơ mi nam Oxford trắng tay dài","category":"Áo sơ mi","gender":"MALE","description":"Áo sơ mi Oxford dày dặn, cổ cứng đứng form, mặc đi làm hằng ngày.","styleTags":["công sở","thanh lịch"],"price":379000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"M","bust":92,"waist":76,"hip":94,"length":72,"height_cm":[165,170],"weight_kg":[58,65]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":74,"height_cm":[169,175],"weight_kg":[64,72]},
+    {"size":"XL","bust":100,"waist":86,"hip":102,"length":76,"height_cm":[174,180],"weight_kg":[71,80]},
+    {"size":"XXL","bust":106,"waist":92,"hip":106,"length":78,"height_cm":[178,185],"weight_kg":[79,90]}]}},
+  {"name":"Áo sơ mi nam flannel caro","category":"Áo sơ mi","gender":"MALE","description":"Áo sơ mi flannel caro mềm ấm, mặc riêng hoặc khoác ngoài áo thun.","styleTags":["casual","vintage"],"price":349000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"M","bust":92,"waist":76,"hip":94,"length":72,"height_cm":[165,170],"weight_kg":[58,65]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":74,"height_cm":[169,175],"weight_kg":[64,72]},
+    {"size":"XL","bust":100,"waist":86,"hip":102,"length":76,"height_cm":[174,180],"weight_kg":[71,80]},
+    {"size":"XXL","bust":106,"waist":92,"hip":106,"length":78,"height_cm":[178,185],"weight_kg":[79,90]}]}},
+  {"name":"Áo sơ mi nam linen tay ngắn","category":"Áo sơ mi","gender":"MALE","description":"Áo sơ mi linen tay ngắn, vải thoáng, hợp đi chơi và đi làm không cần vest.","styleTags":["dạo phố","tối giản"],"price":329000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"M","bust":92,"waist":76,"hip":94,"length":70,"height_cm":[165,170],"weight_kg":[58,65]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":72,"height_cm":[169,175],"weight_kg":[64,72]},
+    {"size":"XL","bust":100,"waist":86,"hip":102,"length":74,"height_cm":[174,180],"weight_kg":[71,80]},
+    {"size":"XXL","bust":106,"waist":92,"hip":106,"length":76,"height_cm":[178,185],"weight_kg":[79,90]}]}},
+  {"name":"Áo sơ mi nam denim wash nhẹ","category":"Áo sơ mi","gender":"MALE","description":"Áo sơ mi denim wash nhẹ, hai túi ngực, cá tính và bền.","styleTags":["casual","streetwear"],"price":399000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"M","bust":92,"waist":76,"hip":94,"length":72,"height_cm":[165,170],"weight_kg":[58,65]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":74,"height_cm":[169,175],"weight_kg":[64,72]},
+    {"size":"XL","bust":100,"waist":86,"hip":102,"length":76,"height_cm":[174,180],"weight_kg":[71,80]},
+    {"size":"XXL","bust":106,"waist":92,"hip":106,"length":78,"height_cm":[178,185],"weight_kg":[79,90]}]}},
+  {"name":"Áo sơ mi nam slim fit xanh nhạt","category":"Áo sơ mi","gender":"MALE","description":"Áo sơ mi slim fit xanh nhạt, vải ít nhăn, ôm vừa người, hợp môi trường văn phòng.","styleTags":["công sở","thanh lịch"],"price":359000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"M","bust":92,"waist":76,"hip":94,"length":72,"height_cm":[165,170],"weight_kg":[58,65]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":74,"height_cm":[169,175],"weight_kg":[64,72]},
+    {"size":"XL","bust":100,"waist":86,"hip":102,"length":76,"height_cm":[174,180],"weight_kg":[71,80]},
+    {"size":"XXL","bust":106,"waist":92,"hip":106,"length":78,"height_cm":[178,185],"weight_kg":[79,90]}]}},
+  {"name":"Áo sơ mi nam cổ Cuba họa tiết hoa","category":"Áo sơ mi","gender":"MALE","description":"Áo sơ mi cổ Cuba tay ngắn in hoa nhiệt đới, hợp đi biển và dạo phố.","styleTags":["vintage","dạo phố"],"price":309000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"M","bust":92,"waist":76,"hip":94,"length":70,"height_cm":[165,170],"weight_kg":[58,65]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":72,"height_cm":[169,175],"weight_kg":[64,72]},
+    {"size":"XL","bust":100,"waist":86,"hip":102,"length":74,"height_cm":[174,180],"weight_kg":[71,80]},
+    {"size":"XXL","bust":106,"waist":92,"hip":106,"length":76,"height_cm":[178,185],"weight_kg":[79,90]}]}},
+
+  {"name":"Áo sơ mi unisex poplin form rộng","category":"Áo sơ mi","gender":"UNISEX","description":"Áo sơ mi poplin form rộng, vai trễ nhẹ, mặc chung được cho cả nam và nữ.","styleTags":["streetwear","tối giản"],"price":319000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":86,"waist":70,"hip":92,"length":70,"height_cm":[153,160],"weight_kg":[44,52]},
+    {"size":"M","bust":90,"waist":74,"hip":94,"length":72,"height_cm":[158,166],"weight_kg":[51,59]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":74,"height_cm":[164,172],"weight_kg":[58,67]},
+    {"size":"XL","bust":102,"waist":86,"hip":104,"length":76,"height_cm":[170,178],"weight_kg":[66,76]}]}},
+  {"name":"Áo sơ mi unisex sọc dọc oversize","category":"Áo sơ mi","gender":"UNISEX","description":"Áo sơ mi sọc dọc oversize, tạo cảm giác dáng cao, phối được nhiều kiểu quần.","styleTags":["casual","dạo phố"],"price":339000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":86,"waist":70,"hip":92,"length":72,"height_cm":[153,160],"weight_kg":[44,52]},
+    {"size":"M","bust":90,"waist":74,"hip":94,"length":74,"height_cm":[158,166],"weight_kg":[51,59]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":76,"height_cm":[164,172],"weight_kg":[58,67]},
+    {"size":"XL","bust":102,"waist":86,"hip":104,"length":78,"height_cm":[170,178],"weight_kg":[66,76]}]}},
+  {"name":"Áo sơ mi unisex tay ngắn cổ trụ","category":"Áo sơ mi","gender":"UNISEX","description":"Áo sơ mi cotton tay ngắn cổ trụ, gọn nhẹ, màu trung tính dễ phối.","styleTags":["tối giản","casual"],"price":279000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":86,"waist":70,"hip":92,"length":68,"height_cm":[153,160],"weight_kg":[44,52]},
+    {"size":"M","bust":90,"waist":74,"hip":94,"length":70,"height_cm":[158,166],"weight_kg":[51,59]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":72,"height_cm":[164,172],"weight_kg":[58,67]},
+    {"size":"XL","bust":102,"waist":86,"hip":104,"length":74,"height_cm":[170,178],"weight_kg":[66,76]}]}},
+  {"name":"Áo sơ mi unisex denim washed","category":"Áo sơ mi","gender":"UNISEX","description":"Áo sơ mi denim washed bạc màu, form rộng, phong cách đường phố retro.","styleTags":["streetwear","vintage"],"price":389000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":86,"waist":70,"hip":92,"length":70,"height_cm":[153,160],"weight_kg":[44,52]},
+    {"size":"M","bust":90,"waist":74,"hip":94,"length":72,"height_cm":[158,166],"weight_kg":[51,59]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":74,"height_cm":[164,172],"weight_kg":[58,67]},
+    {"size":"XL","bust":102,"waist":86,"hip":104,"length":76,"height_cm":[170,178],"weight_kg":[66,76]}]}}
+]
