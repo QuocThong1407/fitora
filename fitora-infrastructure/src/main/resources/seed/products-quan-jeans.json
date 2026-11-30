@@ -1,0 +1,85 @@
+[
+  {"name":"Quần jeans nữ ống đứng cạp cao","category":"Quần jeans","gender":"FEMALE","description":"Quần jeans ống đứng cạp cao, denim co giãn nhẹ, che khuyết điểm, mặc đi làm hoặc đi chơi.","styleTags":["casual","thanh lịch"],"price":449000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","waist":64,"hip":88,"length":98,"inseam":74,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","waist":68,"hip":92,"length":100,"inseam":76,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","waist":72,"hip":96,"length":102,"inseam":78,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","waist":76,"hip":100,"length":104,"inseam":80,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Quần jeans nữ ống rộng suông","category":"Quần jeans","gender":"FEMALE","description":"Quần jeans ống rộng suông dài chấm gót, wash xanh nhạt, phong cách Hàn Quốc.","styleTags":["dạo phố","streetwear"],"price":479000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","waist":64,"hip":88,"length":100,"inseam":76,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","waist":68,"hip":92,"length":102,"inseam":78,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","waist":72,"hip":96,"length":104,"inseam":80,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","waist":76,"hip":100,"length":106,"inseam":82,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Quần jeans nữ skinny rách gối","category":"Quần jeans","gender":"FEMALE","description":"Quần jeans skinny ôm chân, rách nhẹ ở gối, màu xanh đậm, cá tính.","styleTags":["năng động","streetwear"],"price":419000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","waist":64,"hip":88,"length":96,"inseam":72,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","waist":68,"hip":92,"length":98,"inseam":74,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","waist":72,"hip":96,"length":100,"inseam":76,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","waist":76,"hip":100,"length":102,"inseam":78,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Quần jeans nữ baggy lưng cao","category":"Quần jeans","gender":"FEMALE","description":"Quần jeans baggy lưng cao, thân rộng, bo nhẹ ở gấu, thoải mái cả ngày.","styleTags":["casual","vintage"],"price":459000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","waist":64,"hip":88,"length":96,"inseam":72,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","waist":68,"hip":92,"length":98,"inseam":74,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","waist":72,"hip":96,"length":100,"inseam":76,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","waist":76,"hip":100,"length":102,"inseam":78,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Quần jeans nữ đen ống loe","category":"Quần jeans","gender":"FEMALE","description":"Quần jeans đen ống loe nhẹ, tôn chân dài, phối được với giày cao gót.","styleTags":["thanh lịch","dự tiệc"],"price":489000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","waist":64,"hip":88,"length":100,"inseam":76,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","waist":68,"hip":92,"length":102,"inseam":78,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","waist":72,"hip":96,"length":104,"inseam":80,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","waist":76,"hip":100,"length":106,"inseam":82,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+
+  {"name":"Quần jeans nam slim fit xanh đậm","category":"Quần jeans","gender":"MALE","description":"Quần jeans nam slim fit, denim co giãn, xanh đậm, mặc đi làm hoặc đi chơi.","styleTags":["casual","công sở"],"price":499000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"29","waist":74,"hip":92,"length":100,"inseam":76,"height_cm":[160,167],"weight_kg":[52,60]},
+    {"size":"30","waist":77,"hip":94,"length":102,"inseam":78,"height_cm":[165,171],"weight_kg":[58,65]},
+    {"size":"31","waist":80,"hip":97,"length":104,"inseam":80,"height_cm":[168,174],"weight_kg":[63,70]},
+    {"size":"32","waist":83,"hip":100,"length":105,"inseam":81,"height_cm":[170,176],"weight_kg":[68,75]},
+    {"size":"34","waist":89,"hip":104,"length":106,"inseam":82,"height_cm":[173,180],"weight_kg":[74,84]}]}},
+  {"name":"Quần jeans nam ống suông đen","category":"Quần jeans","gender":"MALE","description":"Quần jeans đen ống suông, thân thoải mái, dễ phối áo thun hoặc sơ mi.","styleTags":["casual","tối giản"],"price":519000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"29","waist":74,"hip":92,"length":100,"inseam":76,"height_cm":[160,167],"weight_kg":[52,60]},
+    {"size":"30","waist":77,"hip":94,"length":102,"inseam":78,"height_cm":[165,171],"weight_kg":[58,65]},
+    {"size":"31","waist":80,"hip":97,"length":104,"inseam":80,"height_cm":[168,174],"weight_kg":[63,70]},
+    {"size":"32","waist":83,"hip":100,"length":105,"inseam":81,"height_cm":[170,176],"weight_kg":[68,75]},
+    {"size":"34","waist":89,"hip":104,"length":106,"inseam":82,"height_cm":[173,180],"weight_kg":[74,84]}]}},
+  {"name":"Quần jeans nam skinny rách nhẹ","category":"Quần jeans","gender":"MALE","description":"Quần jeans skinny wash xám, rách nhẹ ở gối, phong cách đường phố.","styleTags":["streetwear","năng động"],"price":479000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"29","waist":74,"hip":92,"length":98,"inseam":74,"height_cm":[160,167],"weight_kg":[52,60]},
+    {"size":"30","waist":77,"hip":94,"length":100,"inseam":76,"height_cm":[165,171],"weight_kg":[58,65]},
+    {"size":"31","waist":80,"hip":97,"length":102,"inseam":78,"height_cm":[168,174],"weight_kg":[63,70]},
+    {"size":"32","waist":83,"hip":100,"length":103,"inseam":79,"height_cm":[170,176],"weight_kg":[68,75]},
+    {"size":"34","waist":89,"hip":104,"length":104,"inseam":80,"height_cm":[173,180],"weight_kg":[74,84]}]}},
+  {"name":"Quần jeans nam straight cổ điển","category":"Quần jeans","gender":"MALE","description":"Quần jeans ống đứng cổ điển, denim dày, xanh trung, bền và đứng form.","styleTags":["vintage","casual"],"price":529000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"29","waist":74,"hip":92,"length":100,"inseam":76,"height_cm":[160,167],"weight_kg":[52,60]},
+    {"size":"30","waist":77,"hip":94,"length":102,"inseam":78,"height_cm":[165,171],"weight_kg":[58,65]},
+    {"size":"31","waist":80,"hip":97,"length":104,"inseam":80,"height_cm":[168,174],"weight_kg":[63,70]},
+    {"size":"32","waist":83,"hip":100,"length":105,"inseam":81,"height_cm":[170,176],"weight_kg":[68,75]},
+    {"size":"34","waist":89,"hip":104,"length":106,"inseam":82,"height_cm":[173,180],"weight_kg":[74,84]}]}},
+  {"name":"Quần jeans nam wash bạc màu","category":"Quần jeans","gender":"MALE","description":"Quần jeans wash bạc màu, ống đứng, phong cách retro, hợp đi cafe và dạo phố.","styleTags":["vintage","dạo phố"],"price":499000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"29","waist":74,"hip":92,"length":100,"inseam":76,"height_cm":[160,167],"weight_kg":[52,60]},
+    {"size":"30","waist":77,"hip":94,"length":102,"inseam":78,"height_cm":[165,171],"weight_kg":[58,65]},
+    {"size":"31","waist":80,"hip":97,"length":104,"inseam":80,"height_cm":[168,174],"weight_kg":[63,70]},
+    {"size":"32","waist":83,"hip":100,"length":105,"inseam":81,"height_cm":[170,176],"weight_kg":[68,75]},
+    {"size":"34","waist":89,"hip":104,"length":106,"inseam":82,"height_cm":[173,180],"weight_kg":[74,84]}]}},
+  {"name":"Quần jeans nam jogger co giãn","category":"Quần jeans","gender":"MALE","description":"Quần jeans jogger bo gấu, vải co giãn mềm, thoải mái như quần thể thao.","styleTags":["năng động","casual"],"price":459000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"29","waist":74,"hip":92,"length":96,"inseam":72,"height_cm":[160,167],"weight_kg":[52,60]},
+    {"size":"30","waist":77,"hip":94,"length":98,"inseam":74,"height_cm":[165,171],"weight_kg":[58,65]},
+    {"size":"31","waist":80,"hip":97,"length":100,"inseam":76,"height_cm":[168,174],"weight_kg":[63,70]},
+    {"size":"32","waist":83,"hip":100,"length":101,"inseam":77,"height_cm":[170,176],"weight_kg":[68,75]},
+    {"size":"34","waist":89,"hip":104,"length":102,"inseam":78,"height_cm":[173,180],"weight_kg":[74,84]}]}},
+
+  {"name":"Quần jeans unisex ống rộng xanh nhạt","category":"Quần jeans","gender":"UNISEX","description":"Quần jeans ống rộng unisex xanh nhạt, cạp vừa, mặc chung được cho nam và nữ.","styleTags":["streetwear","dạo phố"],"price":469000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","waist":70,"hip":92,"length":100,"inseam":76,"height_cm":[153,160],"weight_kg":[44,52]},
+    {"size":"M","waist":74,"hip":94,"length":102,"inseam":78,"height_cm":[158,166],"weight_kg":[51,59]},
+    {"size":"L","waist":80,"hip":98,"length":104,"inseam":80,"height_cm":[164,172],"weight_kg":[58,67]},
+    {"size":"XL","waist":86,"hip":104,"length":106,"inseam":82,"height_cm":[170,178],"weight_kg":[66,76]}]}},
+  {"name":"Quần jeans unisex baggy đen","category":"Quần jeans","gender":"UNISEX","description":"Quần jeans baggy đen, thân rộng, bo nhẹ gấu, phong cách tối giản đường phố.","styleTags":["streetwear","tối giản"],"price":489000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","waist":70,"hip":92,"length":98,"inseam":74,"height_cm":[153,160],"weight_kg":[44,52]},
+    {"size":"M","waist":74,"hip":94,"length":100,"inseam":76,"height_cm":[158,166],"weight_kg":[51,59]},
+    {"size":"L","waist":80,"hip":98,"length":102,"inseam":78,"height_cm":[164,172],"weight_kg":[58,67]},
+    {"size":"XL","waist":86,"hip":104,"length":104,"inseam":80,"height_cm":[170,178],"weight_kg":[66,76]}]}},
+  {"name":"Quần jeans unisex carpenter","category":"Quần jeans","gender":"UNISEX","description":"Quần jeans carpenter nhiều túi hộp, ống rộng, chất denim dày.","styleTags":["streetwear","casual"],"price":549000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","waist":70,"hip":92,"length":100,"inseam":76,"height_cm":[153,160],"weight_kg":[44,52]},
+    {"size":"M","waist":74,"hip":94,"length":102,"inseam":78,"height_cm":[158,166],"weight_kg":[51,59]},
+    {"size":"L","waist":80,"hip":98,"length":104,"inseam":80,"height_cm":[164,172],"weight_kg":[58,67]},
+    {"size":"XL","waist":86,"hip":104,"length":106,"inseam":82,"height_cm":[170,178],"weight_kg":[66,76]}]}},
+  {"name":"Quần jeans unisex wash retro","category":"Quần jeans","gender":"UNISEX","description":"Quần jeans wash retro bạc màu, ống đứng rộng, phong cách thập niên 90.","styleTags":["vintage","dạo phố"],"price":499000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","waist":70,"hip":92,"length":100,"inseam":76,"height_cm":[153,160],"weight_kg":[44,52]},
+    {"size":"M","waist":74,"hip":94,"length":102,"inseam":78,"height_cm":[158,166],"weight_kg":[51,59]},
+    {"size":"L","waist":80,"hip":98,"length":104,"inseam":80,"height_cm":[164,172],"weight_kg":[58,67]},
+    {"size":"XL","waist":86,"hip":104,"length":106,"inseam":82,"height_cm":[170,178],"weight_kg":[66,76]}]}}
+]
