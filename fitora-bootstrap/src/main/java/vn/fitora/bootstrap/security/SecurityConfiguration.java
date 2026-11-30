@@ -15,6 +15,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
+import vn.fitora.bootstrap.catalog.CatalogController;
+
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfiguration {
     @Bean
@@ -26,6 +28,7 @@ public class SecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, CatalogController.PRODUCT_SEARCH_PATH).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/chat").authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(exceptions -> exceptions

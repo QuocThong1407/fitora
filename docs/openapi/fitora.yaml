@@ -1,0 +1,177 @@
+openapi: 3.1.1
+info:
+  title: FITORA API
+  version: 0.0.1
+tags:
+  - name: Catalog
+    description: Public fashion catalog
+paths:
+  /api/catalog/products:
+    get:
+      tags: [Catalog]
+      operationId: searchCatalogProducts
+      summary: Browse and filter catalog products
+      description: |
+        Apply the optional type and maximum price filters together when both are supplied.
+        Matching products are sorted by availability (in stock first), ascending price,
+        and ascending product code before pagination. Out-of-stock products remain visible.
+        Empty, repeated, unsupported, and malformed query parameters are rejected.
+      security: []
+      parameters:
+        - name: type
+          in: query
+          description: Exact product type code. A well-formed unknown code yields an empty result.
+          schema:
+            $ref: '#/components/schemas/ProductType'
+        - name: maxPrice
+          in: query
+          description: Inclusive maximum price in whole VND. Send decimal digits.
+          schema:
+            $ref: '#/components/schemas/VndPrice'
+        - name: page
+          in: query
+          description: Page number starting at 1. Use nextPage with the same filters to load more.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 2147483647
+            default: 1
+      responses:
+        '200':
+          description: A page with up to 20 matching products. The page may be empty.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogPage'
+              examples:
+                lastPage:
+                  value:
+                    items:
+                      - code: SHIRT-001
+                        name: Áo sơ mi trắng
+                        type: shirt
+                        priceVnd: 300000
+                        availability: IN_STOCK
+                      - code: SHIRT-002
+                        name: Áo sơ mi xanh
+                        type: shirt
+                        priceVnd: 250000
+                        availability: OUT_OF_STOCK
+                    nextPage: null
+                noMatches:
+                  value:
+                    items: []
+                    nextPage: null
+        '400':
+          description: An invalid query parameter.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - required: [parameter]
+                    properties:
+                      status:
+                        const: 400
+                      code:
+                        const: INVALID_QUERY_PARAMETER
+                      parameter:
+                        type: string
+                        description: Name of the invalid query parameter.
+              example:
+                type: about:blank
+                title: Bad Request
+                status: 400
+                detail: Use decimal digits within the supported integer range.
+                code: INVALID_QUERY_PARAMETER
+                parameter: maxPrice
+        '500':
+          description: An unexpected application or query error.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - properties:
+                      status:
+                        const: 500
+                      code:
+                        const: INTERNAL_ERROR
+        '503':
+          description: The catalog is temporarily unavailable or the query timed out.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - properties:
+                      status:
+                        const: 503
+                      code:
+                        const: CATALOG_UNAVAILABLE
+components:
+  schemas:
+    ProductType:
+      type: string
+      minLength: 1
+      maxLength: 40
+      pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+      examples: [shirt]
+    VndPrice:
+      type: integer
+      format: int32
+      minimum: 0
+      maximum: 2147483647
+    Product:
+      type: object
+      required: [code, name, type, priceVnd, availability]
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: '^[A-Z0-9]+(-[A-Z0-9]+)*$'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        type:
+          $ref: '#/components/schemas/ProductType'
+        priceVnd:
+          $ref: '#/components/schemas/VndPrice'
+        availability:
+          type: string
+          enum: [IN_STOCK, OUT_OF_STOCK]
+    CatalogPage:
+      type: object
+      required: [items, nextPage]
+      properties:
+        items:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/Product'
+        nextPage:
+          type: [integer, 'null']
+          minimum: 2
+          description: The next page number, or null when the end of the results is reached.
+    Problem:
+      type: object
+      required: [type, title, status, detail, code]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          type: string
+          description: Machine-readable error code.
