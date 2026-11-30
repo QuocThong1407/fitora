@@ -45,5 +45,8 @@ fitora:
     provider: ${FITORA_LLM_PROVIDER:mock}
     gemini:
       api-key: ${GEMINI_API_KEY:}
+      base-url: https://generativelanguage.googleapis.com/v1beta
+      model: gemini-2.5-flash
+      embedding-model: gemini-embedding-001
   security:
     dev-user-header: ${FITORA_DEV_USER_HEADER:false}
