@@ -1,0 +1,104 @@
+[
+  {"name":"Áo thun crop form ôm cổ tròn","category":"Áo thun","gender":"FEMALE","description":"Áo thun crop cotton co giãn, form ôm, tôn eo, hợp phối quần cạp cao.","styleTags":["năng động","dạo phố"],"price":159000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":44,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":46,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":48,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":50,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Áo babytee cổ vuông tay ngắn","category":"Áo thun","gender":"FEMALE","description":"Áo babytee cổ vuông, vải gân mềm, phong cách nữ tính nhẹ nhàng.","styleTags":["thanh lịch","dạo phố"],"price":179000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":50,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":52,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":54,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":56,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Áo thun nữ cổ tim tay ngắn","category":"Áo thun","gender":"FEMALE","description":"Áo thun cổ tim kéo dài cổ, chất cotton mịn, mặc đi làm hoặc đi chơi.","styleTags":["công sở","tối giản"],"price":189000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":56,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":58,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":60,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":62,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Áo thun polo nữ viền bo","category":"Áo thun","gender":"FEMALE","description":"Áo polo nữ cổ bẻ viền bo, vải cá sấu thoáng, phong cách trẻ trung.","styleTags":["năng động","vintage"],"price":219000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":55,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":57,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":59,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":61,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Áo thun tay phồng cổ thuyền","category":"Áo thun","gender":"FEMALE","description":"Áo thun tay phồng nhẹ, cổ thuyền khoe xương quai xanh, hợp đi cafe.","styleTags":["thanh lịch","dạo phố"],"price":199000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":54,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":56,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":58,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":60,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Áo thun ba lỗ gân ôm body","category":"Áo thun","gender":"FEMALE","description":"Áo ba lỗ vải gân co giãn 4 chiều, mặc lót hoặc phối blazer.","styleTags":["tối giản","năng động"],"price":129000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":50,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":52,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":54,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":56,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Áo thun nữ in chữ vintage","category":"Áo thun","gender":"FEMALE","description":"Áo thun cotton in chữ phong cách retro, form vừa, mặc đi học đi chơi.","styleTags":["vintage","casual"],"price":169000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":56,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":58,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":60,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":62,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+
+  {"name":"Áo thun nam cổ tròn basic","category":"Áo thun","gender":"MALE","description":"Áo thun nam cotton 100%, form regular, màu trơn dễ phối đồ.","styleTags":["casual","tối giản"],"price":179000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"M","bust":92,"waist":76,"hip":94,"length":68,"height_cm":[165,170],"weight_kg":[58,65]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":70,"height_cm":[169,175],"weight_kg":[64,72]},
+    {"size":"XL","bust":100,"waist":86,"hip":102,"length":72,"height_cm":[174,180],"weight_kg":[71,80]},
+    {"size":"XXL","bust":106,"waist":92,"hip":106,"length":74,"height_cm":[178,185],"weight_kg":[79,90]}]}},
+  {"name":"Áo polo nam cá sấu phối cổ","category":"Áo thun","gender":"MALE","description":"Áo polo nam vải cá sấu thoáng mát, cổ phối màu, lịch sự mà thoải mái.","styleTags":["công sở","thanh lịch"],"price":259000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"M","bust":92,"waist":76,"hip":94,"length":68,"height_cm":[165,170],"weight_kg":[58,65]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":70,"height_cm":[169,175],"weight_kg":[64,72]},
+    {"size":"XL","bust":100,"waist":86,"hip":102,"length":72,"height_cm":[174,180],"weight_kg":[71,80]},
+    {"size":"XXL","bust":106,"waist":92,"hip":106,"length":74,"height_cm":[178,185],"weight_kg":[79,90]}]}},
+  {"name":"Áo thun nam thể thao thoáng khí","category":"Áo thun","gender":"MALE","description":"Áo thun thể thao khô nhanh, thoát mồ hôi, hợp tập gym và chạy bộ.","styleTags":["năng động","casual"],"price":199000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"M","bust":92,"waist":76,"hip":94,"length":69,"height_cm":[165,170],"weight_kg":[58,65]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":71,"height_cm":[169,175],"weight_kg":[64,72]},
+    {"size":"XL","bust":100,"waist":86,"hip":102,"length":73,"height_cm":[174,180],"weight_kg":[71,80]},
+    {"size":"XXL","bust":106,"waist":92,"hip":106,"length":75,"height_cm":[178,185],"weight_kg":[79,90]}]}},
+  {"name":"Áo thun nam cổ henley tay ngắn","category":"Áo thun","gender":"MALE","description":"Áo henley có hàng cúc ngực, vải cotton slub, phong cách nam tính tối giản.","styleTags":["tối giản","vintage"],"price":229000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"M","bust":92,"waist":76,"hip":94,"length":68,"height_cm":[165,170],"weight_kg":[58,65]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":70,"height_cm":[169,175],"weight_kg":[64,72]},
+    {"size":"XL","bust":100,"waist":86,"hip":102,"length":72,"height_cm":[174,180],"weight_kg":[71,80]},
+    {"size":"XXL","bust":106,"waist":92,"hip":106,"length":74,"height_cm":[178,185],"weight_kg":[79,90]}]}},
+  {"name":"Áo thun nam in hình graphic","category":"Áo thun","gender":"MALE","description":"Áo thun nam in hình graphic lớn phía sau, chất cotton dày dặn.","styleTags":["streetwear","casual"],"price":249000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"M","bust":92,"waist":76,"hip":94,"length":70,"height_cm":[165,170],"weight_kg":[58,65]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":72,"height_cm":[169,175],"weight_kg":[64,72]},
+    {"size":"XL","bust":100,"waist":86,"hip":102,"length":74,"height_cm":[174,180],"weight_kg":[71,80]},
+    {"size":"XXL","bust":106,"waist":92,"hip":106,"length":76,"height_cm":[178,185],"weight_kg":[79,90]}]}},
+  {"name":"Áo thun nam cổ V basic","category":"Áo thun","gender":"MALE","description":"Áo thun cổ V mặc lót sơ mi hoặc mặc riêng, vải mềm không xù.","styleTags":["công sở","tối giản"],"price":149000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"M","bust":92,"waist":76,"hip":94,"length":68,"height_cm":[165,170],"weight_kg":[58,65]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":70,"height_cm":[169,175],"weight_kg":[64,72]},
+    {"size":"XL","bust":100,"waist":86,"hip":102,"length":72,"height_cm":[174,180],"weight_kg":[71,80]},
+    {"size":"XXL","bust":106,"waist":92,"hip":106,"length":74,"height_cm":[178,185],"weight_kg":[79,90]}]}},
+  {"name":"Áo thun nam tay dài cổ tròn","category":"Áo thun","gender":"MALE","description":"Áo thun tay dài cotton, hợp thời tiết se lạnh hoặc phòng máy lạnh.","styleTags":["casual","dạo phố"],"price":219000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"M","bust":92,"waist":76,"hip":94,"length":69,"height_cm":[165,170],"weight_kg":[58,65]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":71,"height_cm":[169,175],"weight_kg":[64,72]},
+    {"size":"XL","bust":100,"waist":86,"hip":102,"length":73,"height_cm":[174,180],"weight_kg":[71,80]},
+    {"size":"XXL","bust":106,"waist":92,"hip":106,"length":75,"height_cm":[178,185],"weight_kg":[79,90]}]}},
+  {"name":"Áo thun nam sọc ngang phong cách Pháp","category":"Áo thun","gender":"MALE","description":"Áo thun sọc ngang xanh navy trắng, phong cách vintage kiểu Pháp.","styleTags":["vintage","dạo phố"],"price":239000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"M","bust":92,"waist":76,"hip":94,"length":68,"height_cm":[165,170],"weight_kg":[58,65]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":70,"height_cm":[169,175],"weight_kg":[64,72]},
+    {"size":"XL","bust":100,"waist":86,"hip":102,"length":72,"height_cm":[174,180],"weight_kg":[71,80]},
+    {"size":"XXL","bust":106,"waist":92,"hip":106,"length":74,"height_cm":[178,185],"weight_kg":[79,90]}]}},
+
+  {"name":"Áo thun unisex form rộng cotton","category":"Áo thun","gender":"UNISEX","description":"Áo thun unisex form rộng tay lỡ, cotton dày 250gsm, đứng form.","styleTags":["streetwear","casual"],"price":199000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":86,"waist":70,"hip":92,"length":66,"height_cm":[153,160],"weight_kg":[44,52]},
+    {"size":"M","bust":90,"waist":74,"hip":94,"length":68,"height_cm":[158,166],"weight_kg":[51,59]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":70,"height_cm":[164,172],"weight_kg":[58,67]},
+    {"size":"XL","bust":102,"waist":86,"hip":104,"length":72,"height_cm":[170,178],"weight_kg":[66,76]}]}},
+  {"name":"Áo thun unisex oversize in chữ nhỏ","category":"Áo thun","gender":"UNISEX","description":"Áo thun oversize in chữ nhỏ ngực trái, phong cách tối giản đường phố.","styleTags":["streetwear","tối giản"],"price":229000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":86,"waist":70,"hip":92,"length":68,"height_cm":[153,160],"weight_kg":[44,52]},
+    {"size":"M","bust":90,"waist":74,"hip":94,"length":70,"height_cm":[158,166],"weight_kg":[51,59]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":72,"height_cm":[164,172],"weight_kg":[58,67]},
+    {"size":"XL","bust":102,"waist":86,"hip":104,"length":74,"height_cm":[170,178],"weight_kg":[66,76]}]}},
+  {"name":"Áo thun unisex tie-dye","category":"Áo thun","gender":"UNISEX","description":"Áo thun nhuộm loang tie-dye thủ công, mỗi chiếc một sắc thái riêng.","styleTags":["streetwear","vintage"],"price":259000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":86,"waist":70,"hip":92,"length":66,"height_cm":[153,160],"weight_kg":[44,52]},
+    {"size":"M","bust":90,"waist":74,"hip":94,"length":68,"height_cm":[158,166],"weight_kg":[51,59]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":70,"height_cm":[164,172],"weight_kg":[58,67]},
+    {"size":"XL","bust":102,"waist":86,"hip":104,"length":72,"height_cm":[170,178],"weight_kg":[66,76]}]}},
+  {"name":"Áo thun unisex trơn nhiều màu","category":"Áo thun","gender":"UNISEX","description":"Áo thun trơn nhiều màu pastel, cổ tròn, hợp mặc đôi hoặc đồng phục nhóm.","styleTags":["casual","năng động"],"price":139000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":86,"waist":70,"hip":92,"length":64,"height_cm":[153,160],"weight_kg":[44,52]},
+    {"size":"M","bust":90,"waist":74,"hip":94,"length":66,"height_cm":[158,166],"weight_kg":[51,59]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":68,"height_cm":[164,172],"weight_kg":[58,67]},
+    {"size":"XL","bust":102,"waist":86,"hip":104,"length":70,"height_cm":[170,178],"weight_kg":[66,76]}]}},
+  {"name":"Áo thun unisex boxy cổ rộng","category":"Áo thun","gender":"UNISEX","description":"Áo thun boxy dáng ngắn, vai rộng, cổ rộng, phối quần ống rộng rất hợp.","styleTags":["streetwear","dạo phố"],"price":219000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":86,"waist":70,"hip":92,"length":62,"height_cm":[153,160],"weight_kg":[44,52]},
+    {"size":"M","bust":90,"waist":74,"hip":94,"length":64,"height_cm":[158,166],"weight_kg":[51,59]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":66,"height_cm":[164,172],"weight_kg":[58,67]},
+    {"size":"XL","bust":102,"waist":86,"hip":104,"length":68,"height_cm":[170,178],"weight_kg":[66,76]}]}}
+]

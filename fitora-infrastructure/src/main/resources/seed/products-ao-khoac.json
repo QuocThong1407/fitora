@@ -1,0 +1,79 @@
+[
+  {"name":"Áo blazer nữ dáng suông công sở","category":"Áo khoác","gender":"FEMALE","description":"Áo blazer vải tuyết mưa dáng suông, hai cúc, hợp đi làm và họp.","styleTags":["công sở","thanh lịch"],"price":599000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":66,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":68,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":70,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":72,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Áo khoác denim nữ dáng crop","category":"Áo khoác","gender":"FEMALE","description":"Áo khoác jean dáng ngắn, wash nhẹ, phối váy hoặc quần cạp cao.","styleTags":["casual","dạo phố"],"price":449000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":50,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":52,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":54,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":56,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Áo cardigan len mỏng nữ cài cúc","category":"Áo khoác","gender":"FEMALE","description":"Áo cardigan len mỏng mềm, cài cúc, khoác nhẹ trong phòng máy lạnh.","styleTags":["thanh lịch","tối giản"],"price":389000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":56,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":58,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":60,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":62,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Áo khoác gió nữ chống nắng","category":"Áo khoác","gender":"FEMALE","description":"Áo khoác gió mỏng nhẹ, chống tia UV, có mũ, gấp gọn bỏ túi.","styleTags":["năng động","casual"],"price":329000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":60,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":62,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":64,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":66,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+  {"name":"Áo bomber nữ phối bo","category":"Áo khoác","gender":"FEMALE","description":"Áo bomber nữ vải dù cản gió, bo tay và bo gấu, phong cách cá tính.","styleTags":["streetwear","năng động"],"price":469000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":82,"waist":64,"hip":88,"length":54,"height_cm":[150,157],"weight_kg":[42,48]},
+    {"size":"M","bust":86,"waist":68,"hip":92,"length":56,"height_cm":[156,162],"weight_kg":[48,53]},
+    {"size":"L","bust":90,"waist":72,"hip":96,"length":58,"height_cm":[160,166],"weight_kg":[53,58]},
+    {"size":"XL","bust":94,"waist":76,"hip":100,"length":60,"height_cm":[164,170],"weight_kg":[58,64]}]}},
+
+  {"name":"Áo blazer nam slim fit","category":"Áo khoác","gender":"MALE","description":"Áo blazer nam slim fit, vải ít nhăn, một cúc, hợp đi làm và sự kiện.","styleTags":["công sở","thanh lịch"],"price":699000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"M","bust":92,"waist":76,"hip":94,"length":72,"height_cm":[165,170],"weight_kg":[58,65]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":74,"height_cm":[169,175],"weight_kg":[64,72]},
+    {"size":"XL","bust":100,"waist":86,"hip":102,"length":76,"height_cm":[174,180],"weight_kg":[71,80]},
+    {"size":"XXL","bust":106,"waist":92,"hip":106,"length":78,"height_cm":[178,185],"weight_kg":[79,90]}]}},
+  {"name":"Áo khoác jean nam dáng cổ điển","category":"Áo khoác","gender":"MALE","description":"Áo khoác jean nam wash đậm, túi ngực, bền và dễ phối.","styleTags":["casual","vintage"],"price":549000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"M","bust":92,"waist":76,"hip":94,"length":65,"height_cm":[165,170],"weight_kg":[58,65]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":67,"height_cm":[169,175],"weight_kg":[64,72]},
+    {"size":"XL","bust":100,"waist":86,"hip":102,"length":69,"height_cm":[174,180],"weight_kg":[71,80]},
+    {"size":"XXL","bust":106,"waist":92,"hip":106,"length":71,"height_cm":[178,185],"weight_kg":[79,90]}]}},
+  {"name":"Áo bomber nam trơn","category":"Áo khoác","gender":"MALE","description":"Áo bomber nam màu trơn, lót lưới, cản gió nhẹ, mặc đi làm hoặc đi chơi.","styleTags":["streetwear","dạo phố"],"price":489000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"M","bust":92,"waist":76,"hip":94,"length":64,"height_cm":[165,170],"weight_kg":[58,65]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":66,"height_cm":[169,175],"weight_kg":[64,72]},
+    {"size":"XL","bust":100,"waist":86,"hip":102,"length":68,"height_cm":[174,180],"weight_kg":[71,80]},
+    {"size":"XXL","bust":106,"waist":92,"hip":106,"length":70,"height_cm":[178,185],"weight_kg":[79,90]}]}},
+  {"name":"Áo khoác gió nam 2 lớp","category":"Áo khoác","gender":"MALE","description":"Áo khoác gió hai lớp, chống nước nhẹ, hợp đi xe máy và đi mưa phùn.","styleTags":["năng động","casual"],"price":429000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"M","bust":92,"waist":76,"hip":94,"length":68,"height_cm":[165,170],"weight_kg":[58,65]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":70,"height_cm":[169,175],"weight_kg":[64,72]},
+    {"size":"XL","bust":100,"waist":86,"hip":102,"length":72,"height_cm":[174,180],"weight_kg":[71,80]},
+    {"size":"XXL","bust":106,"waist":92,"hip":106,"length":74,"height_cm":[178,185],"weight_kg":[79,90]}]}},
+  {"name":"Áo khoác da PU nam biker","category":"Áo khoác","gender":"MALE","description":"Áo khoác da PU kiểu biker, khóa kéo chéo, phong cách cá tính.","styleTags":["streetwear","vintage"],"price":799000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"M","bust":92,"waist":76,"hip":94,"length":62,"height_cm":[165,170],"weight_kg":[58,65]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":64,"height_cm":[169,175],"weight_kg":[64,72]},
+    {"size":"XL","bust":100,"waist":86,"hip":102,"length":66,"height_cm":[174,180],"weight_kg":[71,80]},
+    {"size":"XXL","bust":106,"waist":92,"hip":106,"length":68,"height_cm":[178,185],"weight_kg":[79,90]}]}},
+  {"name":"Áo khoác kaki nam dáng safari","category":"Áo khoác","gender":"MALE","description":"Áo khoác kaki dáng safari, bốn túi, màu be, mặc thay áo sơ mi ngoài.","styleTags":["tối giản","dạo phố"],"price":519000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"M","bust":92,"waist":76,"hip":94,"length":70,"height_cm":[165,170],"weight_kg":[58,65]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":72,"height_cm":[169,175],"weight_kg":[64,72]},
+    {"size":"XL","bust":100,"waist":86,"hip":102,"length":74,"height_cm":[174,180],"weight_kg":[71,80]},
+    {"size":"XXL","bust":106,"waist":92,"hip":106,"length":76,"height_cm":[178,185],"weight_kg":[79,90]}]}},
+
+  {"name":"Áo hoodie unisex form rộng","category":"Áo khoác","gender":"UNISEX","description":"Áo hoodie nỉ bông form rộng, mũ hai lớp, túi kangaroo, ấm và êm.","styleTags":["streetwear","casual"],"price":399000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":86,"waist":70,"hip":92,"length":66,"height_cm":[153,160],"weight_kg":[44,52]},
+    {"size":"M","bust":90,"waist":74,"hip":94,"length":68,"height_cm":[158,166],"weight_kg":[51,59]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":70,"height_cm":[164,172],"weight_kg":[58,67]},
+    {"size":"XL","bust":102,"waist":86,"hip":104,"length":72,"height_cm":[170,178],"weight_kg":[66,76]}]}},
+  {"name":"Áo varsity unisex tay phối da","category":"Áo khoác","gender":"UNISEX","description":"Áo varsity tay phối, cài nút bấm, in chữ ngực trái, phong cách học đường Mỹ.","styleTags":["streetwear","vintage"],"price":589000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":86,"waist":70,"hip":92,"length":64,"height_cm":[153,160],"weight_kg":[44,52]},
+    {"size":"M","bust":90,"waist":74,"hip":94,"length":66,"height_cm":[158,166],"weight_kg":[51,59]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":68,"height_cm":[164,172],"weight_kg":[58,67]},
+    {"size":"XL","bust":102,"waist":86,"hip":104,"length":70,"height_cm":[170,178],"weight_kg":[66,76]}]}},
+  {"name":"Áo khoác dù unisex có mũ","category":"Áo khoác","gender":"UNISEX","description":"Áo khoác dù mỏng nhẹ, có mũ, chống nước nhẹ, hợp đi học và đi làm bằng xe máy.","styleTags":["năng động","casual"],"price":359000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":86,"waist":70,"hip":92,"length":66,"height_cm":[153,160],"weight_kg":[44,52]},
+    {"size":"M","bust":90,"waist":74,"hip":94,"length":68,"height_cm":[158,166],"weight_kg":[51,59]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":70,"height_cm":[164,172],"weight_kg":[58,67]},
+    {"size":"XL","bust":102,"waist":86,"hip":104,"length":72,"height_cm":[170,178],"weight_kg":[66,76]}]}},
+  {"name":"Áo khoác nỉ zip unisex trơn","category":"Áo khoác","gender":"UNISEX","description":"Áo khoác nỉ kéo khóa, không mũ, màu trơn, mặc hằng ngày rất gọn.","styleTags":["tối giản","dạo phố"],"price":379000,"sizeChart":{"unit":"cm","sizes":[
+    {"size":"S","bust":86,"waist":70,"hip":92,"length":65,"height_cm":[153,160],"weight_kg":[44,52]},
+    {"size":"M","bust":90,"waist":74,"hip":94,"length":67,"height_cm":[158,166],"weight_kg":[51,59]},
+    {"size":"L","bust":96,"waist":80,"hip":98,"length":69,"height_cm":[164,172],"weight_kg":[58,67]},
+    {"size":"XL","bust":102,"waist":86,"hip":104,"length":71,"height_cm":[170,178],"weight_kg":[66,76]}]}}
+]
