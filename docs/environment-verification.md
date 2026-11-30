@@ -65,4 +65,3 @@ PostgreSQL Compose vẫn được giữ chạy để tiếp tục phát triển.
 Chạy lệnh trên máy bình thường không cần quyền Administrator nếu tài khoản có quyền
 truy cập Docker và Maven cache. Khi thực hiện trong sandbox của công cụ, cần cấp quyền
 truy cập Docker named pipe/cache bên ngoài sandbox.
-
