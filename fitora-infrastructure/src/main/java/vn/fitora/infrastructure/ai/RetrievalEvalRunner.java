@@ -27,16 +27,21 @@ import vn.fitora.fashion.catalog.RetrievedProduct;
 /**
  * Đo retrieval accuracy (G1): embed câu hỏi -> ProductRetriever.search ->
  * top-K.
- * Hit nếu top-K có >=1 sản phẩm thỏa mọi điều kiện khác null. Không gọi LLM
+ * Chỉ số: Hit rate (>=1 đúng trong top-K), Precision@K, MRR. Không gọi LLM
  * chat.
  */
 @Component
 @ConditionalOnProperty(name = "fitora.retrieval.eval", havingValue = "true")
 class RetrievalEvalRunner implements ApplicationRunner {
-    private static final String QUESTIONS_PATH = "eval/retrieval-questions.json";
     private static final String REPORT_FILE = "retrieval-eval-report.md";
     private static final double TARGET = 0.80;
     private static final long PAUSE_MS = 1000;
+    private static final Map<String, String> SETS = new LinkedHashMap<>();
+
+    static {
+        SETS.put("Dễ", "eval/retrieval-questions.json");
+        SETS.put("Khó", "eval/retrieval-questions-hard.json");
+    }
 
     record EvalFile(String description, int topK, List<EvalQuestion> questions) {
     }
@@ -44,7 +49,34 @@ class RetrievalEvalRunner implements ApplicationRunner {
     record EvalQuestion(String id, String group, String query, String category, String styleTag, String gender) {
     }
 
-    record Result(EvalQuestion question, boolean hit, int firstHitRank, List<RetrievedProduct> top, String error) {
+    record Result(String set, EvalQuestion question, int firstHitRank, int matchCount,
+            List<RetrievedProduct> top, String error) {
+        boolean hit() {
+            return firstHitRank > 0;
+        }
+    }
+
+    static final class Agg {
+        int n;
+        int hits;
+        double precision;
+        double rr;
+
+        void add(Result r, int topK) {
+            n++;
+            if (r.hit()) {
+                hits++;
+                rr += 1.0 / r.firstHitRank();
+            }
+            precision += (double) r.matchCount() / topK;
+        }
+
+        String row(String name) {
+            return "| " + name + " | " + n + " | " + hits + "/" + n + " ("
+                    + String.format(Locale.ROOT, "%.1f%%", n == 0 ? 0.0 : 100.0 * hits / n) + ") | "
+                    + String.format(Locale.ROOT, "%.3f", n == 0 ? 0.0 : precision / n) + " | "
+                    + String.format(Locale.ROOT, "%.3f", n == 0 ? 0.0 : rr / n) + " |\n";
+        }
     }
 
     private final EmbeddingClient embeddings;
@@ -58,17 +90,19 @@ class RetrievalEvalRunner implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) throws IOException, InterruptedException {
-        EvalFile file;
-        try (InputStream in = new ClassPathResource(QUESTIONS_PATH).getInputStream()) {
-            file = mapper.readValue(in, EvalFile.class);
-        }
-        int topK = file.topK() > 0 ? file.topK() : 5;
-
         List<Result> results = new ArrayList<>();
-        for (EvalQuestion q : file.questions()) {
-            results.add(evaluate(q, topK));
-            System.out.println("[EVAL] " + q.id() + " done");
-            Thread.sleep(PAUSE_MS);
+        int topK = 5;
+        for (Map.Entry<String, String> set : SETS.entrySet()) {
+            EvalFile file;
+            try (InputStream in = new ClassPathResource(set.getValue()).getInputStream()) {
+                file = mapper.readValue(in, EvalFile.class);
+            }
+            topK = file.topK() > 0 ? file.topK() : 5;
+            for (EvalQuestion q : file.questions()) {
+                results.add(evaluate(set.getKey(), q, topK));
+                System.out.println("[EVAL] " + set.getKey() + " " + q.id() + " done");
+                Thread.sleep(PAUSE_MS);
+            }
         }
 
         String report = buildReport(results, topK);
@@ -78,22 +112,25 @@ class RetrievalEvalRunner implements ApplicationRunner {
         System.out.println("[EVAL] Report written to " + out);
     }
 
-    private Result evaluate(EvalQuestion q, int topK) {
+    private Result evaluate(String set, EvalQuestion q, int topK) {
         try {
             ProductFilter filter = q.gender() == null
                     ? ProductFilter.none()
                     : new ProductFilter(Gender.valueOf(q.gender()), null, null, List.of());
             List<RetrievedProduct> top = retriever.search(embeddings.embed(q.query()), filter, topK);
             int rank = 0;
+            int count = 0;
             for (int i = 0; i < top.size(); i++) {
                 if (matches(q, top.get(i))) {
-                    rank = i + 1;
-                    break;
+                    count++;
+                    if (rank == 0) {
+                        rank = i + 1;
+                    }
                 }
             }
-            return new Result(q, rank > 0, rank, top, null);
+            return new Result(set, q, rank, count, top, null);
         } catch (RuntimeException e) {
-            return new Result(q, false, 0, List.of(), e.getClass().getSimpleName() + ": " + e.getMessage());
+            return new Result(set, q, 0, 0, List.of(), e.getClass().getSimpleName() + ": " + e.getMessage());
         }
     }
 
@@ -119,10 +156,6 @@ class RetrievalEvalRunner implements ApplicationRunner {
         return s == null ? "" : Normalizer.normalize(s.trim(), Normalizer.Form.NFC).toLowerCase(Locale.ROOT);
     }
 
-    private static String pct(int hit, int total) {
-        return total == 0 ? "n/a" : String.format(Locale.ROOT, "%.1f%%", 100.0 * hit / total);
-    }
-
     private static String cell(String s) {
         return s == null ? "-" : s.replace("|", "\\|");
     }
@@ -142,37 +175,45 @@ class RetrievalEvalRunner implements ApplicationRunner {
     }
 
     private String buildReport(List<Result> results, int topK) {
-        Map<String, int[]> byGroup = new LinkedHashMap<>();
-        int hits = 0;
-        int rankSum = 0;
+        String header = "| %s | Số câu | Hit rate | Precision@" + topK + " | MRR |\n|---|---|---|---|---|\n";
+        Map<String, Agg> bySet = new LinkedHashMap<>();
+        Map<String, Agg> byGroup = new LinkedHashMap<>();
+        Agg all = new Agg();
         for (Result r : results) {
-            int[] c = byGroup.computeIfAbsent(r.question().group(), k -> new int[2]);
-            c[1]++;
-            if (r.hit()) {
-                c[0]++;
-                hits++;
-                rankSum += r.firstHitRank();
-            }
+            bySet.computeIfAbsent(r.set(), k -> new Agg()).add(r, topK);
+            byGroup.computeIfAbsent(r.set() + " / " + r.question().group(), k -> new Agg()).add(r, topK);
+            all.add(r, topK);
         }
-        int total = results.size();
-        double rate = total == 0 ? 0 : (double) hits / total;
 
         StringBuilder sb = new StringBuilder();
         sb.append("\n# Báo cáo đo retrieval accuracy\n\n");
-        sb.append("- Số câu hỏi: ").append(total).append("\n");
-        sb.append("- Tiêu chí: hit nếu top-").append(topK).append(" có >=1 sản phẩm thỏa điều kiện\n");
-        sb.append("- Hit rate tổng: **").append(pct(hits, total)).append("** (").append(hits).append("/")
-                .append(total).append(")\n");
-        sb.append("- Mục tiêu G1: >= ").append((int) (TARGET * 100)).append("% -> ")
-                .append(rate >= TARGET ? "ĐẠT" : "CHƯA ĐẠT").append("\n");
-        if (hits > 0) {
-            sb.append("- Thứ hạng trung bình của kết quả đúng đầu tiên: ")
-                    .append(String.format(Locale.ROOT, "%.2f", (double) rankSum / hits)).append("\n");
-        }
+        sb.append("- Tiêu chí hit: top-").append(topK).append(" có >=1 sản phẩm thỏa điều kiện\n");
+        sb.append("- Precision@").append(topK).append(": số sản phẩm thỏa điều kiện trong top-").append(topK)
+                .append(" chia ").append(topK).append(", trung bình theo câu\n");
+        sb.append("- MRR: trung bình 1/rank của kết quả đúng đầu tiên (miss = 0)\n");
+        sb.append("- Mục tiêu G1: hit rate >= ").append((int) (TARGET * 100)).append("%\n\n");
 
-        sb.append("\n## Theo nhóm\n\n| Nhóm | Hit | Tổng | Tỉ lệ |\n|---|---|---|---|\n");
-        byGroup.forEach((g, c) -> sb.append("| ").append(g).append(" | ").append(c[0]).append(" | ")
-                .append(c[1]).append(" | ").append(pct(c[0], c[1])).append(" |\n"));
+        sb.append("## Theo bộ câu hỏi\n\n").append(String.format(header, "Bộ"));
+        bySet.forEach((k, a) -> sb.append(a.row(k)));
+        sb.append(all.row("**Tổng**"));
+        double rate = all.n == 0 ? 0 : (double) all.hits / all.n;
+        sb.append("\nG1 (tổng): ").append(rate >= TARGET ? "ĐẠT" : "CHƯA ĐẠT").append("\n");
+
+        sb.append("\n## Theo nhóm\n\n").append(String.format(header, "Nhóm"));
+        byGroup.forEach((k, a) -> sb.append(a.row(k)));
+
+        sb.append("\n## Câu hit nhưng không đứng đầu (rank > 1)\n\n");
+        boolean anyLow = false;
+        for (Result r : results) {
+            if (r.hit() && r.firstHitRank() > 1) {
+                anyLow = true;
+                sb.append("- ").append(r.question().id()).append(" rank=").append(r.firstHitRank())
+                        .append(": ").append(r.question().query()).append("\n");
+            }
+        }
+        if (!anyLow) {
+            sb.append("Không có.\n");
+        }
 
         sb.append("\n## Câu miss\n\n");
         boolean anyMiss = false;
@@ -182,7 +223,8 @@ class RetrievalEvalRunner implements ApplicationRunner {
             }
             anyMiss = true;
             EvalQuestion q = r.question();
-            sb.append("### ").append(q.id()).append(" (").append(q.group()).append(")\n");
+            sb.append("### ").append(q.id()).append(" (").append(r.set()).append(" / ").append(q.group())
+                    .append(")\n");
             sb.append("- Câu hỏi: ").append(q.query()).append("\n");
             sb.append("- Kỳ vọng: ").append(condition(q)).append("\n");
             if (r.error() != null) {
