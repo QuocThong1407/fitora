@@ -1,0 +1,38 @@
+{
+  "description": "Bộ 30 câu khó: câu tự nhiên, không dấu, teen code. Cùng tiêu chí hit với bộ dễ.",
+  "topK": 5,
+  "questions": [
+    {"id": "n01", "group": "E-tu-nhien", "query": "mai họp với sếp lớn mặc gì cho đỡ quê", "category": null, "styleTag": "công sở", "gender": null},
+    {"id": "n02", "group": "E-tu-nhien", "query": "đi đám cưới bạn mà sợ mặc lố", "category": null, "styleTag": "dự tiệc", "gender": null},
+    {"id": "n03", "group": "E-tu-nhien", "query": "chiều nay hẹn cà phê với crush", "category": null, "styleTag": "dạo phố", "gender": null},
+    {"id": "n04", "group": "E-tu-nhien", "query": "cần đồ lang thang cuối tuần cho thoải mái", "category": null, "styleTag": "dạo phố", "gender": null},
+    {"id": "n05", "group": "E-tu-nhien", "query": "muốn nhìn sang chảnh mà không cầu kỳ", "category": null, "styleTag": "thanh lịch", "gender": null},
+    {"id": "n06", "group": "E-tu-nhien", "query": "mặc đi tập gym rồi ghé siêu thị luôn", "category": null, "styleTag": "năng động", "gender": null},
+    {"id": "n07", "group": "E-tu-nhien", "query": "tối trời lạnh cần thứ gì khoác ngoài", "category": "Áo khoác", "styleTag": null, "gender": null},
+    {"id": "n08", "group": "E-tu-nhien", "query": "hôm nay nóng quá, cần quần mặc cho thoáng", "category": "Quần short", "styleTag": null, "gender": null},
+    {"id": "n09", "group": "E-tu-nhien", "query": "mình là con trai, đi phỏng vấn nên mặc gì", "category": null, "styleTag": "công sở", "gender": "MALE"},
+    {"id": "n10", "group": "E-tu-nhien", "query": "bạn gái mình mê đồ retro, mua gì cho cô ấy", "category": null, "styleTag": "vintage", "gender": "FEMALE"},
+
+    {"id": "g01", "group": "F-khong-dau", "query": "ao khoac di choi buoi toi", "category": "Áo khoác", "styleTag": null, "gender": null},
+    {"id": "g02", "group": "F-khong-dau", "query": "chan vay xep ly", "category": "Chân váy", "styleTag": null, "gender": null},
+    {"id": "g03", "group": "F-khong-dau", "query": "dam di tiec sang trong", "category": "Đầm", "styleTag": "dự tiệc", "gender": null},
+    {"id": "g04", "group": "F-khong-dau", "query": "quan jeans ong rong", "category": "Quần jeans", "styleTag": null, "gender": null},
+    {"id": "g05", "group": "F-khong-dau", "query": "quan short di bien mua he", "category": "Quần short", "styleTag": null, "gender": null},
+    {"id": "g06", "group": "F-khong-dau", "query": "ao so mi cong so", "category": "Áo sơ mi", "styleTag": "công sở", "gender": null},
+    {"id": "g07", "group": "F-khong-dau", "query": "ao thun nam phong cach duong pho", "category": "Áo thun", "styleTag": "streetwear", "gender": "MALE"},
+    {"id": "g08", "group": "F-khong-dau", "query": "do thanh lich nha nhan", "category": null, "styleTag": "thanh lịch", "gender": null},
+    {"id": "g09", "group": "F-khong-dau", "query": "ao thun toi gian", "category": "Áo thun", "styleTag": "tối giản", "gender": null},
+    {"id": "g10", "group": "F-khong-dau", "query": "quan tay nam di lam", "category": "Quần tây/kaki", "styleTag": null, "gender": "MALE"},
+
+    {"id": "t01", "group": "G-teen-code", "query": "áo khoắc ko quá dày đi chs tối", "category": "Áo khoác", "styleTag": null, "gender": null},
+    {"id": "t02", "group": "G-teen-code", "query": "e cần đầm đi tiệc ntn cho xinh", "category": "Đầm", "styleTag": null, "gender": null},
+    {"id": "t03", "group": "G-teen-code", "query": "mn ơi có quần jean ống rộng k", "category": "Quần jeans", "styleTag": null, "gender": null},
+    {"id": "t04", "group": "G-teen-code", "query": "quần sooc mặc đi bển dc ko", "category": "Quần short", "styleTag": null, "gender": null},
+    {"id": "t05", "group": "G-teen-code", "query": "cho t cái áo thun streetwear nha", "category": "Áo thun", "styleTag": "streetwear", "gender": null},
+    {"id": "t06", "group": "G-teen-code", "query": "áo sơ mi đi làm j cx dc", "category": "Áo sơ mi", "styleTag": null, "gender": null},
+    {"id": "t07", "group": "G-teen-code", "query": "chân vá vintage xinh xỉu", "category": "Chân váy", "styleTag": "vintage", "gender": null},
+    {"id": "t08", "group": "G-teen-code", "query": "ad ơi áo thun nam năng động hongg", "category": "Áo thun", "styleTag": "năng động", "gender": "MALE"},
+    {"id": "t09", "group": "G-teen-code", "query": "đồ dự tiệc nữ sang xịn mịn", "category": null, "styleTag": "dự tiệc", "gender": "FEMALE"},
+    {"id": "t10", "group": "G-teen-code", "query": "quần tây nam đi làm dc hk", "category": "Quần tây/kaki", "styleTag": null, "gender": "MALE"}
+  ]
+}
