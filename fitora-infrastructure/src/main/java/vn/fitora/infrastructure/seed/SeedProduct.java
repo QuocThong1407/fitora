@@ -7,6 +7,8 @@ import tools.jackson.databind.JsonNode;
 record SeedProduct(
         String name,
         String category,
+        String productType,
+        Boolean inStock,
         String gender,
         String description,
         List<String> styleTags,

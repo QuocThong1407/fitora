@@ -3,6 +3,7 @@ package vn.fitora.infrastructure.seed;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -27,8 +28,9 @@ class ProductSeedLoader implements ApplicationRunner {
 
     private static final String INSERT_PRODUCT = """
             INSERT INTO fashion.products
-                (id, name, category, description, style_tags, price, size_chart, gender)
-            VALUES (?, ?, ?, ?, ?, ?, ?::jsonb, ?)
+                (id, code, name, category, product_type, in_stock, description, style_tags, price, size_chart, gender)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?)
+            ON CONFLICT (code) DO NOTHING
             """;
     private static final String INSERT_EMBEDDING = """
             INSERT INTO fashion.product_embeddings (product_id, embedding)
@@ -55,20 +57,31 @@ class ProductSeedLoader implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) throws IOException {
-        Integer existing = jdbc.queryForObject("SELECT count(*) FROM fashion.products", Integer.class);
-        if (existing != null && existing > 0) {
-            log.info("Seed skipped: fashion.products already has {} rows", existing);
-            return;
-        }
-
         List<SeedProduct> products = readAll();
         if (products.isEmpty()) {
             log.warn("Seed enabled but no files match {}", pattern);
             return;
         }
 
-        tx.executeWithoutResult(status -> products.forEach(this::insert));
-        log.info("Seeded {} products with embeddings", products.size());
+        List<PreparedProduct> prepared = new ArrayList<>();
+        for (SeedProduct product : products) {
+            String code = seedCode(product);
+            rejectAmbiguousMatch(product, code);
+            Boolean exists = jdbc.queryForObject(
+                    "SELECT EXISTS (SELECT 1 FROM fashion.products WHERE code = ?)", Boolean.class, code);
+            if (!Boolean.TRUE.equals(exists)) {
+                prepared.add(new PreparedProduct(product, code, embeddings.embed(embeddingText(product))));
+            }
+        }
+
+        Integer inserted = tx.execute(status -> {
+            int count = 0;
+            for (PreparedProduct product : prepared) {
+                count += insert(product);
+            }
+            return count;
+        });
+        log.info("Seeded {} new products with embeddings", inserted);
     }
 
     private List<SeedProduct> readAll() throws IOException {
@@ -92,30 +105,62 @@ class ProductSeedLoader implements ApplicationRunner {
     private static void validate(SeedProduct p) {
         if (p.name() == null || p.name().isBlank()
                 || p.category() == null || p.category().isBlank()
-                || p.gender() == null || p.price() < 0) {
+                || p.productType() == null || !p.productType().matches("[a-z0-9]+(?:-[a-z0-9]+)*")
+                || p.productType().length() > 40 || p.inStock() == null
+                || p.gender() == null || p.price() < 0 || p.price() > Integer.MAX_VALUE) {
             throw new IllegalStateException("Invalid seed product: " + p);
         }
     }
 
-    private void insert(SeedProduct p) {
+    private static String seedCode(SeedProduct p) {
+        UUID seedKey = UUID.nameUUIDFromBytes((p.category() + "\0" + p.name()).getBytes(StandardCharsets.UTF_8));
+        return "SEED-" + seedKey.toString().replace("-", "").toUpperCase(java.util.Locale.ROOT);
+    }
+
+    private void rejectAmbiguousMatch(SeedProduct p, String code) {
+        Boolean ambiguous = jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM fashion.products
+                    WHERE category = ? AND name = ? AND code IS DISTINCT FROM ?
+                )
+                """, Boolean.class, p.category(), p.name(), code);
+        if (Boolean.TRUE.equals(ambiguous)) {
+            throw new IllegalStateException("Seed product matches an existing product without the seed code; "
+                    + "resolve the product mapping before seeding.");
+        }
+    }
+
+    private int insert(PreparedProduct prepared) {
+        SeedProduct p = prepared.product();
+        String code = prepared.code();
+        rejectAmbiguousMatch(p, code);
         UUID id = UUID.randomUUID();
         String sizeChart = p.sizeChart() == null || p.sizeChart().isNull()
                 ? null
                 : mapper.writeValueAsString(p.sizeChart());
         List<String> tags = p.styleTags() == null ? List.of() : p.styleTags();
 
-        jdbc.update(INSERT_PRODUCT, (PreparedStatementSetter) ps -> {
+        int inserted = jdbc.update(INSERT_PRODUCT, (PreparedStatementSetter) ps -> {
             ps.setObject(1, id);
-            ps.setString(2, p.name());
-            ps.setString(3, p.category());
-            ps.setString(4, p.description());
-            ps.setArray(5, ps.getConnection().createArrayOf("text", tags.toArray()));
-            ps.setLong(6, p.price());
-            ps.setString(7, sizeChart);
-            ps.setString(8, p.gender());
+            ps.setString(2, code);
+            ps.setString(3, p.name());
+            ps.setString(4, p.category());
+            ps.setString(5, p.productType());
+            ps.setBoolean(6, p.inStock());
+            ps.setString(7, p.description());
+            ps.setArray(8, ps.getConnection().createArrayOf("text", tags.toArray()));
+            ps.setLong(9, p.price());
+            ps.setString(10, sizeChart);
+            ps.setString(11, p.gender());
         });
 
-        jdbc.update(INSERT_EMBEDDING, id, toVectorLiteral(embeddings.embed(embeddingText(p))));
+        if (inserted == 1) {
+            jdbc.update(INSERT_EMBEDDING, id, toVectorLiteral(prepared.embedding()));
+        }
+        return inserted;
+    }
+
+    private record PreparedProduct(SeedProduct product, String code, float[] embedding) {
     }
 
     private static String embeddingText(SeedProduct p) {
