@@ -65,22 +65,22 @@ class FoundationIT {
                 String.class)).containsExactlyInAnyOrder("agent", "fashion");
         assertThat(flyway.info().applied())
                 .extracting(migration -> migration.getVersion().getVersion())
-                .containsExactly("1", "2", "3", "4", "5");
+                .containsExactly("1", "2", "3", "4", "5", "6");
         assertThat(flyway.info().pending()).isEmpty();
         assertThat(flyway.validateWithResult().validationSuccessful).isTrue();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
     }
 
     @Test
-    void upgradesV4AndPreservesBothProductSetsAndEmbeddings() throws Exception {
+    void upgradesV5AndPreservesBothProductSetsAndEmbeddings() throws Exception {
         String databaseName = "catalog_upgrade";
         jdbc.execute("CREATE DATABASE " + databaseName);
         String url = POSTGRES.getJdbcUrl().replace("/" + POSTGRES.getDatabaseName(), "/" + databaseName);
         Flyway baseline = Flyway.configure()
                 .dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword())
-                .target("4")
+                .target("5")
                 .load();
-        assertThat(baseline.migrate().migrationsExecuted).isEqualTo(4);
+        assertThat(baseline.migrate().migrationsExecuted).isEqualTo(5);
 
         try (Connection connection = DriverManager.getConnection(url, POSTGRES.getUsername(), POSTGRES.getPassword());
              var statement = connection.createStatement()) {
@@ -104,7 +104,7 @@ class FoundationIT {
         assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(1);
         assertThat(upgraded.validateWithResult().validationSuccessful).isTrue();
         try (Connection connection = DriverManager.getConnection(url, POSTGRES.getUsername(), POSTGRES.getPassword());
-             var statement = connection.createStatement()) {
+                var statement = connection.createStatement()) {
             try (var products = statement.executeQuery("SELECT count(*) FROM fashion.products")) {
                 assertThat(products.next()).isTrue();
                 assertThat(products.getInt(1)).isEqualTo(2);
@@ -133,7 +133,7 @@ class FoundationIT {
         String databaseName = "catalog_conflict";
         jdbc.execute("CREATE DATABASE " + databaseName);
         String url = POSTGRES.getJdbcUrl().replace("/" + POSTGRES.getDatabaseName(), "/" + databaseName);
-        Flyway.configure().dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword()).target("4")
+        Flyway.configure().dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword()).target("5")
                 .load().migrate();
         try (Connection connection = DriverManager.getConnection(url, POSTGRES.getUsername(), POSTGRES.getPassword());
              var statement = connection.createStatement()) {

@@ -1,0 +1,25 @@
+{
+  "description": "Bộ câu hỏi size để hiệu chỉnh MIN_SCORE/MIN_GAP của FitAdvisorAgent. expected=null nghĩa là đáp án đúng là hỏi lại.",
+  "questions": [
+    {"id": "c01", "kind": "ro-ten", "query": "Áo sơ mi nam Oxford trắng tay dài mặc size gì", "expected": "Áo sơ mi nam Oxford trắng tay dài"},
+    {"id": "c02", "kind": "ro-ten", "query": "mình nên mặc size nào với đầm bodycon ôm dáng", "expected": "Đầm bodycon ôm dáng"},
+    {"id": "c03", "kind": "ro-ten", "query": "quần jeans nam slim fit xanh đậm size mấy vừa", "expected": "Quần jeans nam slim fit xanh đậm"},
+    {"id": "c04", "kind": "ro-ten", "query": "chân váy bút chì ôm lấy size nào", "expected": "Chân váy bút chì ôm"},
+    {"id": "c05", "kind": "ro-ten", "query": "áo khoác dù unisex có mũ size nào cho vừa", "expected": "Áo khoác dù unisex có mũ"},
+    {"id": "c06", "kind": "ro-ten", "query": "quần short thể thao nam khô nhanh nên lấy size gì", "expected": "Quần short thể thao nam khô nhanh"},
+    {"id": "c07", "kind": "ro-ten", "query": "áo babytee cổ vuông tay ngắn size nào", "expected": "Áo babytee cổ vuông tay ngắn"},
+    {"id": "c08", "kind": "ro-ten", "query": "quần tây nam slim fit đen mặc size nào", "expected": "Quần tây nam slim fit đen"},
+
+    {"id": "d01", "kind": "khong-dau", "query": "dam wrap quan midi size nao", "expected": "Đầm wrap quấn midi"},
+    {"id": "d02", "kind": "khong-dau", "query": "ao thun nam co henley tay ngan lay size nao", "expected": "Áo thun nam cổ henley tay ngắn"},
+    {"id": "d03", "kind": "khong-dau", "query": "quan kaki nam chinos mau be size gi", "expected": "Quần kaki nam chinos màu be"},
+
+    {"id": "a01", "kind": "mo-ho", "query": "áo thun nam cổ tròn size nào", "expected": null},
+    {"id": "a02", "kind": "mo-ho", "query": "quần jeans ống rộng size nào", "expected": null},
+    {"id": "a03", "kind": "mo-ho", "query": "chân váy chữ A size nào", "expected": null},
+    {"id": "a04", "kind": "mo-ho", "query": "áo sơ mi trắng size nào", "expected": null},
+
+    {"id": "n01", "kind": "khong-co-sp", "query": "size nào thì vừa với mình", "expected": null},
+    {"id": "n02", "kind": "khong-co-sp", "query": "áo len cổ lọ size nào", "expected": null}
+  ]
+}

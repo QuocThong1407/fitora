@@ -73,7 +73,7 @@ Ví dụ khi gọi với `maxPrice=-1`:
 
 Catalog và bộ tìm kiếm vector cùng đọc `fashion.products`. UUID `id` là khóa nội bộ và liên kết với embedding. `code` là mã công khai duy nhất, `product_type` là mã loại, `price` lưu giá VND và `in_stock` lưu tình trạng còn hàng.
 
-[V5](../fitora-infrastructure/src/main/resources/db/migration/V5__unify_product_catalog.sql) bổ sung các cột Catalog, chuyển các dòng từ `fashion.product` sang `fashion.products`, giữ nguyên mã và tồn kho của các dòng cũ, rồi xóa bảng cũ trong cùng migration. UUID và embedding cũ được giữ nguyên. Dòng cũ chưa rõ tồn kho có `in_stock = NULL` và chưa xuất hiện trong API cho đến khi được cập nhật. Trạng thái tồn kho của bộ seed là dữ liệu giả lập phục vụ demo.
+[V6](../fitora-infrastructure/src/main/resources/db/migration/V6__unify_product_catalog.sql) bổ sung các cột Catalog, chuyển các dòng từ `fashion.product` sang `fashion.products`, giữ nguyên mã và tồn kho của các dòng cũ, rồi xóa bảng cũ trong cùng migration. UUID và embedding cũ được giữ nguyên. Dòng cũ chưa rõ tồn kho có `in_stock = NULL` và chưa xuất hiện trong API cho đến khi được cập nhật. Trạng thái tồn kho của bộ seed là dữ liệu giả lập phục vụ demo.
 
 Adapter JDBC lọc `in_stock IS NOT NULL`, dùng prepared statement và thời hạn truy vấn 5 giây. Kết quả được sắp xếp theo tồn kho, giá và mã trước khi chia trang. Khi dữ liệu đổi giữa các request, phân trang theo offset có thể lặp hoặc bỏ qua mục. [PostgreSQL 17 về phân trang](https://www.postgresql.org/docs/17/queries-limit.html)
 
@@ -93,7 +93,7 @@ Adapter JDBC lọc `in_stock IS NOT NULL`, dùng prepared statement và thời h
 | Mọi sản phẩm phù hợp đều hết hàng | `200` với danh sách sản phẩm `OUT_OF_STOCK`. |
 | Có 22 sản phẩm phù hợp | Trang 1 có đúng 20 mục, `nextPage=2`. Trang 2 có hai mục còn lại theo đúng thứ tự, `nextPage=null`. Không lặp hoặc bỏ sót khi dữ liệu giữ nguyên. |
 | Không khớp, giá sai và lỗi PostgreSQL | Ba kết quả phân biệt qua `200` với mảng rỗng, `400` và `503`. Lỗi bất ngờ trả `500` với thông báo an toàn. |
-| Migration | V1 đến V5 áp dụng được vào PostgreSQL mới. Database V4 giữ được sản phẩm, mã, tồn kho và embedding khi nâng cấp. Kiểm tra mã trùng, giá âm, tên rỗng và tồn kho chưa biết. |
+| Migration | V1 đến V6 áp dụng được vào PostgreSQL mới. Database V5 giữ được sản phẩm, mã, tồn kho và embedding khi nâng cấp. Kiểm tra mã trùng, giá âm, tên rỗng và tồn kho chưa biết. |
 
 Bộ mẫu dành cho test phân trang cần 22 áo khớp gồm 20 áo còn hàng và hai áo hết hàng, một áo có giá đúng ngưỡng và ít nhất hai áo đồng giá. Thêm một áo vượt ngưỡng và một loại chỉ có sản phẩm hết hàng để kiểm tra bộ lọc và tồn kho.
 
