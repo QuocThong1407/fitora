@@ -112,7 +112,7 @@ class ChatControllerTest {
                     return new AgentResponse("echo:" + request.message(), AgentResponseType.TEXT,
                             Map.of(), Map.of("agent", "test-agent"));
                 }
-            }));
+            }), (r, intents) -> "general");
         }
     }
 }

@@ -5,29 +5,44 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
-/**
- * Plain Java orchestrator. Routing is hardcoded to the first agent until the
- * intent router exists.
- */
+/** Routes a request to the agent registered for the classified intent. */
 public class AgentOrchestrator {
-    private final Agent defaultAgent;
     private final Map<String, Agent> agentsByIntent = new LinkedHashMap<>();
+    private final IntentClassifier classifier;
 
-    public AgentOrchestrator(List<Agent> agents) {
+    public AgentOrchestrator(List<Agent> agents, IntentClassifier classifier) {
         if (agents == null || agents.isEmpty()) {
             throw new IllegalArgumentException("At least one agent is required");
         }
-        this.defaultAgent = agents.get(0);
+        this.classifier = Objects.requireNonNull(classifier, "classifier");
         for (Agent agent : agents) {
             for (String intent : agent.supportedIntents()) {
-                agentsByIntent.putIfAbsent(intent, agent);
+                if (intent == null || intent.isBlank() || agentsByIntent.putIfAbsent(intent, agent) != null) {
+                    throw new IllegalArgumentException("Invalid or duplicate intent: " + intent);
+                }
             }
         }
     }
 
     public AgentResponse handle(AgentRequest request) {
         Objects.requireNonNull(request, "request");
-        return defaultAgent.handle(request);
+        String intent;
+        try {
+            intent = classifier.classify(request, Set.copyOf(agentsByIntent.keySet()));
+        } catch (RuntimeException e) {
+            return new AgentResponse("Xin lỗi, hiện mình chưa thể xử lý yêu cầu. Bạn hãy thử lại sau.",
+                    AgentResponseType.TEXT, Map.of(), Map.of("agent", "router"));
+        }
+        Agent agent = intent == null ? null : agentsByIntent.get(intent);
+        if (agent == null) {
+            return new AgentResponse("Bạn muốn được tư vấn size hay gợi ý phối đồ?",
+                    AgentResponseType.TEXT, Map.of(), Map.of("agent", "router"));
+        }
+        AgentResponse response = agent.handle(request);
+        Map<String, Object> metadata = new LinkedHashMap<>(response.metadata());
+        metadata.put("agent", agent.name());
+        return new AgentResponse(response.text(), response.type(), response.data(), metadata);
     }
 }

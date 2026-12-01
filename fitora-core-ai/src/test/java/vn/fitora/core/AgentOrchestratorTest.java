@@ -17,7 +17,7 @@ class AgentOrchestratorTest {
     @Test
     void routesToFirstAgent() {
         AgentOrchestrator orchestrator = new AgentOrchestrator(
-                List.of(new FakeAgent("first"), new FakeAgent("second")));
+                List.of(new FakeAgent("first")), (r, intents) -> "general");
 
         AgentResponse response = orchestrator.handle(request("hi"));
 
@@ -27,13 +27,13 @@ class AgentOrchestratorTest {
 
     @Test
     void rejectsMissingAgents() {
-        assertThatThrownBy(() -> new AgentOrchestrator(List.of())).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new AgentOrchestrator(null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new AgentOrchestrator(List.of(), (r, i) -> "general")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new AgentOrchestrator(null, (r, i) -> "general")).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void rejectsNullRequest() {
-        AgentOrchestrator orchestrator = new AgentOrchestrator(List.of(new FakeAgent("first")));
+        AgentOrchestrator orchestrator = new AgentOrchestrator(List.of(new FakeAgent("first")), (r, i) -> "general");
         assertThatThrownBy(() -> orchestrator.handle(null)).isInstanceOf(NullPointerException.class);
     }
 
