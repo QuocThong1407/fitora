@@ -65,7 +65,7 @@ class FoundationIT {
                 String.class)).containsExactlyInAnyOrder("agent", "fashion");
         assertThat(flyway.info().applied())
                 .extracting(migration -> migration.getVersion().getVersion())
-                .containsExactly("1", "2", "3", "4");
+                .containsExactly("1", "2", "3", "4", "5");
         assertThat(flyway.info().pending()).isEmpty();
         assertThat(flyway.validateWithResult().validationSuccessful).isTrue();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
@@ -83,17 +83,18 @@ class FoundationIT {
         assertThat(baseline.migrate().migrationsExecuted).isEqualTo(2);
 
         try (Connection connection = DriverManager.getConnection(url, POSTGRES.getUsername(), POSTGRES.getPassword());
-             var statement = connection.createStatement()) {
-            statement.executeUpdate("INSERT INTO fashion.products (name, category, price) VALUES ('Existing', 'shirt', 100)");
+                var statement = connection.createStatement()) {
+            statement.executeUpdate(
+                    "INSERT INTO fashion.products (name, category, price) VALUES ('Existing', 'shirt', 100)");
         }
 
         Flyway upgraded = Flyway.configure()
                 .dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword())
                 .load();
-        assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(2);
+        assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(3);
         assertThat(upgraded.validateWithResult().validationSuccessful).isTrue();
         try (Connection connection = DriverManager.getConnection(url, POSTGRES.getUsername(), POSTGRES.getPassword());
-             var statement = connection.createStatement()) {
+                var statement = connection.createStatement()) {
             try (var products = statement.executeQuery("SELECT count(*) FROM fashion.products")) {
                 assertThat(products.next()).isTrue();
                 assertThat(products.getInt(1)).isEqualTo(1);
