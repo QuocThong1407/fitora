@@ -1,0 +1,106 @@
+// fitora-domain-fashion/src/test/java/vn/fitora/fashion/stylist/FashionStylistAgentTest.java
+package vn.fitora.fashion.stylist;
+
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import vn.fitora.core.AgentRequest;
+import vn.fitora.core.AgentResponse;
+import vn.fitora.core.EmbeddingClient;
+import vn.fitora.core.LlmClient;
+import vn.fitora.fashion.catalog.Gender;
+import vn.fitora.fashion.catalog.ProductRetriever;
+import vn.fitora.fashion.catalog.RetrievedProduct;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class FashionStylistAgentTest {
+
+    private static final UUID SHIRT = UUID.randomUUID();
+    private static final UUID SKIRT = UUID.randomUUID();
+
+    private final EmbeddingClient embeddings = text -> new float[EmbeddingClient.DIMENSIONS];
+    private final ProductRetriever retriever = (q, f, k) -> List.of(
+            new RetrievedProduct(SHIRT, "Sơ mi trắng", "Áo sơ mi", Gender.FEMALE, "Tối giản",
+                    List.of("công sở"), 350_000, 0.9),
+            new RetrievedProduct(SKIRT, "Chân váy chữ A", "Chân váy", Gender.FEMALE, "Qua gối",
+                    List.of("công sở"), 300_000, 0.8));
+
+    private AgentResponse run(LlmClient llm) {
+        FashionStylistAgent agent = new FashionStylistAgent(llm, embeddings, retriever, StylistProfileProvider.NONE);
+        return agent.handle(new AgentRequest(UUID.randomUUID(), UUID.randomUUID(), "Đi phỏng vấn", null, null));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Object> outfit(AgentResponse r) {
+        return (List<Object>) r.data().get("outfit");
+    }
+
+    @Test
+    void returnsValidatedOutfit() {
+        String json = "{\"message\":\"Set công sở nhé.\",\"outfit\":["
+                + "{\"productId\":\"" + SHIRT + "\",\"reason\":\"Gọn gàng.\"},"
+                + "{\"productId\":\"" + SKIRT + "\",\"reason\":\"Lịch sự.\"}]}";
+
+        AgentResponse r = run(messages -> json);
+
+        assertThat(r.text()).isEqualTo("Set công sở nhé.");
+        assertThat(outfit(r)).hasSize(2);
+        assertThat(r.metadata()).containsEntry("droppedItems", 0);
+        assertThat(r.type()).isEqualTo(vn.fitora.core.AgentResponseType.PRODUCT_LIST);
+    }
+
+    @Test
+    void dropsInventedProductIds() {
+        String json = "{\"message\":\"Ok\",\"outfit\":["
+                + "{\"productId\":\"" + UUID.randomUUID() + "\",\"reason\":\"Bịa\"},"
+                + "{\"productId\":\"khong-phai-uuid\",\"reason\":\"Bịa\"},"
+                + "{\"productId\":\"" + SHIRT + "\",\"reason\":\"Thật\"}]}";
+
+        AgentResponse r = run(messages -> json);
+
+        assertThat(outfit(r)).hasSize(1);
+        assertThat(r.metadata()).containsEntry("droppedItems", 2);
+    }
+
+    @Test
+    void toleratesMarkdownFenceAroundJson() {
+        String json = "```json\n{\"message\":\"Ok\",\"outfit\":[]}\n```";
+
+        AgentResponse r = run(messages -> json);
+
+        assertThat(r.text()).isEqualTo("Ok");
+        assertThat(outfit(r)).isEmpty();
+    }
+
+    @Test
+    void fallsBackOnBrokenJson() {
+        AgentResponse r = run(messages -> "xin chào, đây không phải JSON");
+
+        assertThat(r.text()).isEqualTo(FashionStylistAgent.FALLBACK_TEXT);
+        assertThat(outfit(r)).isEmpty();
+        assertThat(r.metadata()).containsEntry("error", "invalid_llm_output");
+    }
+
+    @Test
+    void fallsBackWhenLlmThrows() {
+        AgentResponse r = run(messages -> {
+            throw new IllegalStateException("Gemini API error: HTTP 503");
+        });
+
+        assertThat(r.text()).isEqualTo(FashionStylistAgent.FALLBACK_TEXT);
+        assertThat(r.metadata()).containsEntry("error", "upstream_failure");
+    }
+
+    @Test
+    void promptContainsProductIds() {
+        String[] captured = new String[1];
+        run(messages -> {
+            captured[0] = messages.get(0).content();
+            return "{\"message\":\"Ok\",\"outfit\":[]}";
+        });
+
+        assertThat(captured[0]).contains(SHIRT.toString()).contains("Chân váy chữ A");
+        assertThat(captured[0]).doesNotContain("{{products}}").doesNotContain("{{profile}}");
+    }
+}

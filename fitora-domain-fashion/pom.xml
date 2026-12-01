@@ -5,5 +5,6 @@
     <artifactId>fitora-domain-fashion</artifactId>
     <dependencies>
         <dependency><groupId>vn.fitora</groupId><artifactId>fitora-core-ai</artifactId></dependency>
+        <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
     </dependencies>
 </project>
