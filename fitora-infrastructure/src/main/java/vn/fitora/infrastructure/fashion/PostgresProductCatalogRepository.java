@@ -31,9 +31,9 @@ public final class PostgresProductCatalogRepository implements ProductCatalogRep
     @Override
     public List<Product> find(Query query, long offset, int limit) {
         StringBuilder sql = new StringBuilder("""
-                SELECT code, name, product_type, price_vnd, in_stock
-                FROM fashion.product
-                WHERE TRUE
+                SELECT code, name, product_type, price AS price_vnd, in_stock
+                FROM fashion.products
+                WHERE in_stock IS NOT NULL
                 """);
         List<Object> parameters = new ArrayList<>();
         if (query.type() != null) {
@@ -41,10 +41,10 @@ public final class PostgresProductCatalogRepository implements ProductCatalogRep
             parameters.add(query.type());
         }
         if (query.maxPrice() != null) {
-            sql.append("AND price_vnd <= ?\n");
+            sql.append("AND price <= ?\n");
             parameters.add(query.maxPrice());
         }
-        sql.append("ORDER BY in_stock DESC, price_vnd ASC, code ASC LIMIT ? OFFSET ?");
+        sql.append("ORDER BY in_stock DESC, price ASC, code ASC LIMIT ? OFFSET ?");
         parameters.add(limit);
         parameters.add(offset);
 

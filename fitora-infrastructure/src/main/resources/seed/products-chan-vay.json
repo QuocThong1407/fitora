@@ -1,75 +1,75 @@
 [
-  {"name":"Chân váy chữ A công sở","category":"Chân váy","gender":"FEMALE","description":"Chân váy chữ A dài qua gối, vải tuyết mưa đứng form, hợp đi làm.","styleTags":["công sở","thanh lịch"],"price":289000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Chân váy chữ A công sở","category":"Chân váy","productType":"skirt","inStock":true,"gender":"FEMALE","description":"Chân váy chữ A dài qua gối, vải tuyết mưa đứng form, hợp đi làm.","styleTags":["công sở","thanh lịch"],"price":289000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":64,"hip":88,"length":52,"height_cm":[150,157],"weight_kg":[42,48]},
     {"size":"M","waist":68,"hip":92,"length":54,"height_cm":[156,162],"weight_kg":[48,53]},
     {"size":"L","waist":72,"hip":96,"length":56,"height_cm":[160,166],"weight_kg":[53,58]},
     {"size":"XL","waist":76,"hip":100,"length":58,"height_cm":[164,170],"weight_kg":[58,64]}]}},
-  {"name":"Chân váy bút chì ôm","category":"Chân váy","gender":"FEMALE","description":"Chân váy bút chì ôm eo hông, xẻ sau, vải co giãn, hợp đi làm và sự kiện.","styleTags":["công sở","dự tiệc"],"price":319000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Chân váy bút chì ôm","category":"Chân váy","productType":"skirt","inStock":true,"gender":"FEMALE","description":"Chân váy bút chì ôm eo hông, xẻ sau, vải co giãn, hợp đi làm và sự kiện.","styleTags":["công sở","dự tiệc"],"price":319000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":64,"hip":88,"length":56,"height_cm":[150,157],"weight_kg":[42,48]},
     {"size":"M","waist":68,"hip":92,"length":58,"height_cm":[156,162],"weight_kg":[48,53]},
     {"size":"L","waist":72,"hip":96,"length":60,"height_cm":[160,166],"weight_kg":[53,58]},
     {"size":"XL","waist":76,"hip":100,"length":62,"height_cm":[164,170],"weight_kg":[58,64]}]}},
-  {"name":"Chân váy xếp ly dài midi","category":"Chân váy","gender":"FEMALE","description":"Chân váy xếp ly dài midi, vải rủ nhẹ, bay khi di chuyển, nữ tính.","styleTags":["thanh lịch","dạo phố"],"price":349000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Chân váy xếp ly dài midi","category":"Chân váy","productType":"skirt","inStock":true,"gender":"FEMALE","description":"Chân váy xếp ly dài midi, vải rủ nhẹ, bay khi di chuyển, nữ tính.","styleTags":["thanh lịch","dạo phố"],"price":349000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":64,"hip":88,"length":72,"height_cm":[150,157],"weight_kg":[42,48]},
     {"size":"M","waist":68,"hip":92,"length":74,"height_cm":[156,162],"weight_kg":[48,53]},
     {"size":"L","waist":72,"hip":96,"length":76,"height_cm":[160,166],"weight_kg":[53,58]},
     {"size":"XL","waist":76,"hip":100,"length":78,"height_cm":[164,170],"weight_kg":[58,64]}]}},
-  {"name":"Chân váy tennis xếp ly ngắn","category":"Chân váy","gender":"FEMALE","description":"Chân váy tennis xếp ly ngắn, có quần lót trong, trẻ trung năng động.","styleTags":["năng động","dạo phố"],"price":249000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Chân váy tennis xếp ly ngắn","category":"Chân váy","productType":"skirt","inStock":false,"gender":"FEMALE","description":"Chân váy tennis xếp ly ngắn, có quần lót trong, trẻ trung năng động.","styleTags":["năng động","dạo phố"],"price":249000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":64,"hip":88,"length":36,"height_cm":[150,157],"weight_kg":[42,48]},
     {"size":"M","waist":68,"hip":92,"length":37,"height_cm":[156,162],"weight_kg":[48,53]},
     {"size":"L","waist":72,"hip":96,"length":38,"height_cm":[160,166],"weight_kg":[53,58]},
     {"size":"XL","waist":76,"hip":100,"length":39,"height_cm":[164,170],"weight_kg":[58,64]}]}},
-  {"name":"Chân váy jean chữ A cạp cao","category":"Chân váy","gender":"FEMALE","description":"Chân váy jean chữ A cạp cao, cúc trước, phối áo thun hoặc áo sơ mi.","styleTags":["casual","vintage"],"price":319000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Chân váy jean chữ A cạp cao","category":"Chân váy","productType":"skirt","inStock":true,"gender":"FEMALE","description":"Chân váy jean chữ A cạp cao, cúc trước, phối áo thun hoặc áo sơ mi.","styleTags":["casual","vintage"],"price":319000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":64,"hip":88,"length":42,"height_cm":[150,157],"weight_kg":[42,48]},
     {"size":"M","waist":68,"hip":92,"length":44,"height_cm":[156,162],"weight_kg":[48,53]},
     {"size":"L","waist":72,"hip":96,"length":46,"height_cm":[160,166],"weight_kg":[53,58]},
     {"size":"XL","waist":76,"hip":100,"length":48,"height_cm":[164,170],"weight_kg":[58,64]}]}},
-  {"name":"Chân váy lụa satin dài","category":"Chân váy","gender":"FEMALE","description":"Chân váy lụa satin dài, bóng mượt, lưng thun phía sau, hợp đi tiệc.","styleTags":["dự tiệc","thanh lịch"],"price":379000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Chân váy lụa satin dài","category":"Chân váy","productType":"skirt","inStock":true,"gender":"FEMALE","description":"Chân váy lụa satin dài, bóng mượt, lưng thun phía sau, hợp đi tiệc.","styleTags":["dự tiệc","thanh lịch"],"price":379000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":64,"hip":88,"length":78,"height_cm":[150,157],"weight_kg":[42,48]},
     {"size":"M","waist":68,"hip":92,"length":80,"height_cm":[156,162],"weight_kg":[48,53]},
     {"size":"L","waist":72,"hip":96,"length":82,"height_cm":[160,166],"weight_kg":[53,58]},
     {"size":"XL","waist":76,"hip":100,"length":84,"height_cm":[164,170],"weight_kg":[58,64]}]}},
-  {"name":"Chân váy cargo túi hộp","category":"Chân váy","gender":"FEMALE","description":"Chân váy cargo túi hộp hai bên, vải kaki, phong cách đường phố.","styleTags":["streetwear","năng động"],"price":339000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Chân váy cargo túi hộp","category":"Chân váy","productType":"skirt","inStock":true,"gender":"FEMALE","description":"Chân váy cargo túi hộp hai bên, vải kaki, phong cách đường phố.","styleTags":["streetwear","năng động"],"price":339000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":64,"hip":88,"length":45,"height_cm":[150,157],"weight_kg":[42,48]},
     {"size":"M","waist":68,"hip":92,"length":47,"height_cm":[156,162],"weight_kg":[48,53]},
     {"size":"L","waist":72,"hip":96,"length":49,"height_cm":[160,166],"weight_kg":[53,58]},
     {"size":"XL","waist":76,"hip":100,"length":51,"height_cm":[164,170],"weight_kg":[58,64]}]}},
-  {"name":"Chân váy chữ A kẻ caro","category":"Chân váy","gender":"FEMALE","description":"Chân váy chữ A kẻ caro phong cách học đường, vải dày vừa, đứng form.","styleTags":["vintage","dạo phố"],"price":299000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Chân váy chữ A kẻ caro","category":"Chân váy","productType":"skirt","inStock":true,"gender":"FEMALE","description":"Chân váy chữ A kẻ caro phong cách học đường, vải dày vừa, đứng form.","styleTags":["vintage","dạo phố"],"price":299000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":64,"hip":88,"length":40,"height_cm":[150,157],"weight_kg":[42,48]},
     {"size":"M","waist":68,"hip":92,"length":42,"height_cm":[156,162],"weight_kg":[48,53]},
     {"size":"L","waist":72,"hip":96,"length":44,"height_cm":[160,166],"weight_kg":[53,58]},
     {"size":"XL","waist":76,"hip":100,"length":46,"height_cm":[164,170],"weight_kg":[58,64]}]}},
-  {"name":"Chân váy midi xẻ tà","category":"Chân váy","gender":"FEMALE","description":"Chân váy midi xẻ tà trước, vải rủ, tôn dáng, mặc đi làm hoặc đi chơi.","styleTags":["thanh lịch","công sở"],"price":359000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Chân váy midi xẻ tà","category":"Chân váy","productType":"skirt","inStock":true,"gender":"FEMALE","description":"Chân váy midi xẻ tà trước, vải rủ, tôn dáng, mặc đi làm hoặc đi chơi.","styleTags":["thanh lịch","công sở"],"price":359000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":64,"hip":88,"length":70,"height_cm":[150,157],"weight_kg":[42,48]},
     {"size":"M","waist":68,"hip":92,"length":72,"height_cm":[156,162],"weight_kg":[48,53]},
     {"size":"L","waist":72,"hip":96,"length":74,"height_cm":[160,166],"weight_kg":[53,58]},
     {"size":"XL","waist":76,"hip":100,"length":76,"height_cm":[164,170],"weight_kg":[58,64]}]}},
-  {"name":"Chân váy ren dáng xòe","category":"Chân váy","gender":"FEMALE","description":"Chân váy ren dáng xòe có lớp lót, nữ tính, hợp đi tiệc và chụp ảnh.","styleTags":["dự tiệc","vintage"],"price":399000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Chân váy ren dáng xòe","category":"Chân váy","productType":"skirt","inStock":false,"gender":"FEMALE","description":"Chân váy ren dáng xòe có lớp lót, nữ tính, hợp đi tiệc và chụp ảnh.","styleTags":["dự tiệc","vintage"],"price":399000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":64,"hip":88,"length":58,"height_cm":[150,157],"weight_kg":[42,48]},
     {"size":"M","waist":68,"hip":92,"length":60,"height_cm":[156,162],"weight_kg":[48,53]},
     {"size":"L","waist":72,"hip":96,"length":62,"height_cm":[160,166],"weight_kg":[53,58]},
     {"size":"XL","waist":76,"hip":100,"length":64,"height_cm":[164,170],"weight_kg":[58,64]}]}},
-  {"name":"Chân váy da PU chữ A","category":"Chân váy","gender":"FEMALE","description":"Chân váy da PU chữ A, khóa kéo sau, cá tính, phối áo thun hoặc áo len.","styleTags":["streetwear","dự tiệc"],"price":369000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Chân váy da PU chữ A","category":"Chân váy","productType":"skirt","inStock":true,"gender":"FEMALE","description":"Chân váy da PU chữ A, khóa kéo sau, cá tính, phối áo thun hoặc áo len.","styleTags":["streetwear","dự tiệc"],"price":369000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":64,"hip":88,"length":40,"height_cm":[150,157],"weight_kg":[42,48]},
     {"size":"M","waist":68,"hip":92,"length":42,"height_cm":[156,162],"weight_kg":[48,53]},
     {"size":"L","waist":72,"hip":96,"length":44,"height_cm":[160,166],"weight_kg":[53,58]},
     {"size":"XL","waist":76,"hip":100,"length":46,"height_cm":[164,170],"weight_kg":[58,64]}]}},
-  {"name":"Chân váy tầng bohemian","category":"Chân váy","gender":"FEMALE","description":"Chân váy nhiều tầng dài, vải voan mềm, lưng thun, hợp đi biển và dạo phố.","styleTags":["dạo phố","vintage"],"price":329000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Chân váy tầng bohemian","category":"Chân váy","productType":"skirt","inStock":true,"gender":"FEMALE","description":"Chân váy nhiều tầng dài, vải voan mềm, lưng thun, hợp đi biển và dạo phố.","styleTags":["dạo phố","vintage"],"price":329000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":64,"hip":88,"length":80,"height_cm":[150,157],"weight_kg":[42,48]},
     {"size":"M","waist":68,"hip":92,"length":82,"height_cm":[156,162],"weight_kg":[48,53]},
     {"size":"L","waist":72,"hip":96,"length":84,"height_cm":[160,166],"weight_kg":[53,58]},
     {"size":"XL","waist":76,"hip":100,"length":86,"height_cm":[164,170],"weight_kg":[58,64]}]}},
-  {"name":"Chân váy len dáng chữ A","category":"Chân váy","gender":"FEMALE","description":"Chân váy len dệt kim chữ A, mềm ấm, hợp thời tiết se lạnh.","styleTags":["thanh lịch","tối giản"],"price":309000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Chân váy len dáng chữ A","category":"Chân váy","productType":"skirt","inStock":true,"gender":"FEMALE","description":"Chân váy len dệt kim chữ A, mềm ấm, hợp thời tiết se lạnh.","styleTags":["thanh lịch","tối giản"],"price":309000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":64,"hip":88,"length":50,"height_cm":[150,157],"weight_kg":[42,48]},
     {"size":"M","waist":68,"hip":92,"length":52,"height_cm":[156,162],"weight_kg":[48,53]},
     {"size":"L","waist":72,"hip":96,"length":54,"height_cm":[160,166],"weight_kg":[53,58]},
     {"size":"XL","waist":76,"hip":100,"length":56,"height_cm":[164,170],"weight_kg":[58,64]}]}},
-  {"name":"Chân váy quần trắng basic","category":"Chân váy","gender":"FEMALE","description":"Chân váy quần (skort) màu trắng, che khuyết điểm, vận động thoải mái.","styleTags":["năng động","tối giản"],"price":269000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Chân váy quần trắng basic","category":"Chân váy","productType":"skirt","inStock":true,"gender":"FEMALE","description":"Chân váy quần (skort) màu trắng, che khuyết điểm, vận động thoải mái.","styleTags":["năng động","tối giản"],"price":269000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":64,"hip":88,"length":38,"height_cm":[150,157],"weight_kg":[42,48]},
     {"size":"M","waist":68,"hip":92,"length":40,"height_cm":[156,162],"weight_kg":[48,53]},
     {"size":"L","waist":72,"hip":96,"length":42,"height_cm":[160,166],"weight_kg":[53,58]},
     {"size":"XL","waist":76,"hip":100,"length":44,"height_cm":[164,170],"weight_kg":[58,64]}]}},
-  {"name":"Chân váy chữ A dáng ngắn tối giản","category":"Chân váy","gender":"FEMALE","description":"Chân váy chữ A dáng ngắn, vải kaki mềm, lưng cao, dễ phối với áo thun hoặc áo sơ mi.","styleTags":["tối giản","casual"],"price":279000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Chân váy chữ A dáng ngắn tối giản","category":"Chân váy","productType":"skirt","inStock":true,"gender":"FEMALE","description":"Chân váy chữ A dáng ngắn, vải kaki mềm, lưng cao, dễ phối với áo thun hoặc áo sơ mi.","styleTags":["tối giản","casual"],"price":279000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":64,"hip":88,"length":41,"height_cm":[150,157],"weight_kg":[42,48]},
     {"size":"M","waist":68,"hip":92,"length":43,"height_cm":[156,162],"weight_kg":[48,53]},
     {"size":"L","waist":72,"hip":96,"length":45,"height_cm":[160,166],"weight_kg":[53,58]},

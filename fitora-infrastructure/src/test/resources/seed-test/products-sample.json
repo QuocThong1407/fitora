@@ -2,6 +2,8 @@
   {
     "name": "Áo thun cotton basic",
     "category": "Áo thun",
+    "productType": "t-shirt",
+    "inStock": true,
     "gender": "UNISEX",
     "description": "Áo thun cotton 100%, form regular, dễ phối đồ.",
     "styleTags": ["casual", "tối giản"],
@@ -17,6 +19,8 @@
   {
     "name": "Đầm midi hoa nhí",
     "category": "Đầm",
+    "productType": "dress",
+    "inStock": false,
     "gender": "FEMALE",
     "description": "Đầm midi tay phồng, họa tiết hoa nhí, phù hợp dạo phố.",
     "styleTags": ["thanh lịch", "dạo phố"],

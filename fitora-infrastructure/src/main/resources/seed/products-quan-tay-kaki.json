@@ -1,83 +1,83 @@
 [
-  {"name":"Quần tây nữ ống đứng cạp cao","category":"Quần tây/kaki","gender":"FEMALE","description":"Quần tây ống đứng cạp cao, vải tuyết mưa ít nhăn, tôn dáng, hợp đi làm.","styleTags":["công sở","thanh lịch"],"price":429000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Quần tây nữ ống đứng cạp cao","category":"Quần tây/kaki","productType":"trousers","inStock":true,"gender":"FEMALE","description":"Quần tây ống đứng cạp cao, vải tuyết mưa ít nhăn, tôn dáng, hợp đi làm.","styleTags":["công sở","thanh lịch"],"price":429000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":64,"hip":88,"length":97,"inseam":73,"height_cm":[150,157],"weight_kg":[42,48]},
     {"size":"M","waist":68,"hip":92,"length":99,"inseam":75,"height_cm":[156,162],"weight_kg":[48,53]},
     {"size":"L","waist":72,"hip":96,"length":101,"inseam":77,"height_cm":[160,166],"weight_kg":[53,58]},
     {"size":"XL","waist":76,"hip":100,"length":103,"inseam":79,"height_cm":[164,170],"weight_kg":[58,64]}]}},
-  {"name":"Quần culottes nữ ống rộng","category":"Quần tây/kaki","gender":"FEMALE","description":"Quần culottes ống rộng dài lửng, vải rủ nhẹ, thoáng mát, phối áo sơ mi rất hợp.","styleTags":["thanh lịch","tối giản"],"price":399000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Quần culottes nữ ống rộng","category":"Quần tây/kaki","productType":"trousers","inStock":true,"gender":"FEMALE","description":"Quần culottes ống rộng dài lửng, vải rủ nhẹ, thoáng mát, phối áo sơ mi rất hợp.","styleTags":["thanh lịch","tối giản"],"price":399000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":64,"hip":88,"length":82,"inseam":58,"height_cm":[150,157],"weight_kg":[42,48]},
     {"size":"M","waist":68,"hip":92,"length":84,"inseam":60,"height_cm":[156,162],"weight_kg":[48,53]},
     {"size":"L","waist":72,"hip":96,"length":86,"inseam":62,"height_cm":[160,166],"weight_kg":[53,58]},
     {"size":"XL","waist":76,"hip":100,"length":88,"inseam":64,"height_cm":[164,170],"weight_kg":[58,64]}]}},
-  {"name":"Quần kaki nữ ống suông","category":"Quần tây/kaki","gender":"FEMALE","description":"Quần kaki ống suông màu be, vải dày vừa, đứng form, dễ phối áo thun hoặc sơ mi.","styleTags":["casual","tối giản"],"price":379000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Quần kaki nữ ống suông","category":"Quần tây/kaki","productType":"trousers","inStock":false,"gender":"FEMALE","description":"Quần kaki ống suông màu be, vải dày vừa, đứng form, dễ phối áo thun hoặc sơ mi.","styleTags":["casual","tối giản"],"price":379000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":64,"hip":88,"length":98,"inseam":74,"height_cm":[150,157],"weight_kg":[42,48]},
     {"size":"M","waist":68,"hip":92,"length":100,"inseam":76,"height_cm":[156,162],"weight_kg":[48,53]},
     {"size":"L","waist":72,"hip":96,"length":102,"inseam":78,"height_cm":[160,166],"weight_kg":[53,58]},
     {"size":"XL","waist":76,"hip":100,"length":104,"inseam":80,"height_cm":[164,170],"weight_kg":[58,64]}]}},
-  {"name":"Quần tây nữ ống loe","category":"Quần tây/kaki","gender":"FEMALE","description":"Quần tây ống loe nhẹ, cạp cao, kéo dài đôi chân, hợp đi làm và đi tiệc.","styleTags":["công sở","dự tiệc"],"price":449000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Quần tây nữ ống loe","category":"Quần tây/kaki","productType":"trousers","inStock":true,"gender":"FEMALE","description":"Quần tây ống loe nhẹ, cạp cao, kéo dài đôi chân, hợp đi làm và đi tiệc.","styleTags":["công sở","dự tiệc"],"price":449000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":64,"hip":88,"length":100,"inseam":76,"height_cm":[150,157],"weight_kg":[42,48]},
     {"size":"M","waist":68,"hip":92,"length":102,"inseam":78,"height_cm":[156,162],"weight_kg":[48,53]},
     {"size":"L","waist":72,"hip":96,"length":104,"inseam":80,"height_cm":[160,166],"weight_kg":[53,58]},
     {"size":"XL","waist":76,"hip":100,"length":106,"inseam":82,"height_cm":[164,170],"weight_kg":[58,64]}]}},
-  {"name":"Quần kaki nữ túi hộp","category":"Quần tây/kaki","gender":"FEMALE","description":"Quần kaki túi hộp hai bên, ống rộng, chun gấu, phong cách khỏe khoắn.","styleTags":["năng động","streetwear"],"price":419000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Quần kaki nữ túi hộp","category":"Quần tây/kaki","productType":"trousers","inStock":true,"gender":"FEMALE","description":"Quần kaki túi hộp hai bên, ống rộng, chun gấu, phong cách khỏe khoắn.","styleTags":["năng động","streetwear"],"price":419000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":64,"hip":88,"length":96,"inseam":72,"height_cm":[150,157],"weight_kg":[42,48]},
     {"size":"M","waist":68,"hip":92,"length":98,"inseam":74,"height_cm":[156,162],"weight_kg":[48,53]},
     {"size":"L","waist":72,"hip":96,"length":100,"inseam":76,"height_cm":[160,166],"weight_kg":[53,58]},
     {"size":"XL","waist":76,"hip":100,"length":102,"inseam":78,"height_cm":[164,170],"weight_kg":[58,64]}]}},
 
-  {"name":"Quần tây nam slim fit đen","category":"Quần tây/kaki","gender":"MALE","description":"Quần tây nam slim fit màu đen, vải ít nhăn, ống côn nhẹ, hợp đi làm và sự kiện.","styleTags":["công sở","thanh lịch"],"price":549000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Quần tây nam slim fit đen","category":"Quần tây/kaki","productType":"trousers","inStock":true,"gender":"MALE","description":"Quần tây nam slim fit màu đen, vải ít nhăn, ống côn nhẹ, hợp đi làm và sự kiện.","styleTags":["công sở","thanh lịch"],"price":549000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"29","waist":74,"hip":92,"length":100,"inseam":76,"height_cm":[160,167],"weight_kg":[52,60]},
     {"size":"30","waist":77,"hip":94,"length":102,"inseam":78,"height_cm":[165,171],"weight_kg":[58,65]},
     {"size":"31","waist":80,"hip":97,"length":104,"inseam":80,"height_cm":[168,174],"weight_kg":[63,70]},
     {"size":"32","waist":83,"hip":100,"length":105,"inseam":81,"height_cm":[170,176],"weight_kg":[68,75]},
     {"size":"34","waist":89,"hip":104,"length":106,"inseam":82,"height_cm":[173,180],"weight_kg":[74,84]}]}},
-  {"name":"Quần tây nam ống đứng xám","category":"Quần tây/kaki","gender":"MALE","description":"Quần tây ống đứng màu xám, form vừa, thoải mái khi ngồi lâu ở văn phòng.","styleTags":["công sở","tối giản"],"price":529000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Quần tây nam ống đứng xám","category":"Quần tây/kaki","productType":"trousers","inStock":true,"gender":"MALE","description":"Quần tây ống đứng màu xám, form vừa, thoải mái khi ngồi lâu ở văn phòng.","styleTags":["công sở","tối giản"],"price":529000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"29","waist":74,"hip":92,"length":100,"inseam":76,"height_cm":[160,167],"weight_kg":[52,60]},
     {"size":"30","waist":77,"hip":94,"length":102,"inseam":78,"height_cm":[165,171],"weight_kg":[58,65]},
     {"size":"31","waist":80,"hip":97,"length":104,"inseam":80,"height_cm":[168,174],"weight_kg":[63,70]},
     {"size":"32","waist":83,"hip":100,"length":105,"inseam":81,"height_cm":[170,176],"weight_kg":[68,75]},
     {"size":"34","waist":89,"hip":104,"length":106,"inseam":82,"height_cm":[173,180],"weight_kg":[74,84]}]}},
-  {"name":"Quần kaki nam chinos màu be","category":"Quần tây/kaki","gender":"MALE","description":"Quần chinos kaki màu be, co giãn nhẹ, dễ phối từ áo thun đến sơ mi.","styleTags":["casual","dạo phố"],"price":449000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Quần kaki nam chinos màu be","category":"Quần tây/kaki","productType":"trousers","inStock":true,"gender":"MALE","description":"Quần chinos kaki màu be, co giãn nhẹ, dễ phối từ áo thun đến sơ mi.","styleTags":["casual","dạo phố"],"price":449000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"29","waist":74,"hip":92,"length":100,"inseam":76,"height_cm":[160,167],"weight_kg":[52,60]},
     {"size":"30","waist":77,"hip":94,"length":102,"inseam":78,"height_cm":[165,171],"weight_kg":[58,65]},
     {"size":"31","waist":80,"hip":97,"length":104,"inseam":80,"height_cm":[168,174],"weight_kg":[63,70]},
     {"size":"32","waist":83,"hip":100,"length":105,"inseam":81,"height_cm":[170,176],"weight_kg":[68,75]},
     {"size":"34","waist":89,"hip":104,"length":106,"inseam":82,"height_cm":[173,180],"weight_kg":[74,84]}]}},
-  {"name":"Quần kaki nam slim fit xanh rêu","category":"Quần tây/kaki","gender":"MALE","description":"Quần kaki slim fit xanh rêu, vải co giãn, gọn dáng, mặc đi chơi và đi làm thoải mái.","styleTags":["casual","năng động"],"price":459000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Quần kaki nam slim fit xanh rêu","category":"Quần tây/kaki","productType":"trousers","inStock":false,"gender":"MALE","description":"Quần kaki slim fit xanh rêu, vải co giãn, gọn dáng, mặc đi chơi và đi làm thoải mái.","styleTags":["casual","năng động"],"price":459000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"29","waist":74,"hip":92,"length":99,"inseam":75,"height_cm":[160,167],"weight_kg":[52,60]},
     {"size":"30","waist":77,"hip":94,"length":101,"inseam":77,"height_cm":[165,171],"weight_kg":[58,65]},
     {"size":"31","waist":80,"hip":97,"length":103,"inseam":79,"height_cm":[168,174],"weight_kg":[63,70]},
     {"size":"32","waist":83,"hip":100,"length":104,"inseam":80,"height_cm":[170,176],"weight_kg":[68,75]},
     {"size":"34","waist":89,"hip":104,"length":105,"inseam":81,"height_cm":[173,180],"weight_kg":[74,84]}]}},
-  {"name":"Quần kaki nam ống suông","category":"Quần tây/kaki","gender":"MALE","description":"Quần kaki ống suông xám nâu, thân thoải mái, phong cách retro gọn gàng.","styleTags":["tối giản","vintage"],"price":439000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Quần kaki nam ống suông","category":"Quần tây/kaki","productType":"trousers","inStock":true,"gender":"MALE","description":"Quần kaki ống suông xám nâu, thân thoải mái, phong cách retro gọn gàng.","styleTags":["tối giản","vintage"],"price":439000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"29","waist":74,"hip":92,"length":100,"inseam":76,"height_cm":[160,167],"weight_kg":[52,60]},
     {"size":"30","waist":77,"hip":94,"length":102,"inseam":78,"height_cm":[165,171],"weight_kg":[58,65]},
     {"size":"31","waist":80,"hip":97,"length":104,"inseam":80,"height_cm":[168,174],"weight_kg":[63,70]},
     {"size":"32","waist":83,"hip":100,"length":105,"inseam":81,"height_cm":[170,176],"weight_kg":[68,75]},
     {"size":"34","waist":89,"hip":104,"length":106,"inseam":82,"height_cm":[173,180],"weight_kg":[74,84]}]}},
-  {"name":"Quần kaki nam jogger bo gấu","category":"Quần tây/kaki","gender":"MALE","description":"Quần kaki jogger bo gấu, lưng thun, thoải mái như quần thể thao nhưng gọn hơn.","styleTags":["năng động","dạo phố"],"price":419000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Quần kaki nam jogger bo gấu","category":"Quần tây/kaki","productType":"trousers","inStock":true,"gender":"MALE","description":"Quần kaki jogger bo gấu, lưng thun, thoải mái như quần thể thao nhưng gọn hơn.","styleTags":["năng động","dạo phố"],"price":419000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"29","waist":74,"hip":92,"length":96,"inseam":72,"height_cm":[160,167],"weight_kg":[52,60]},
     {"size":"30","waist":77,"hip":94,"length":98,"inseam":74,"height_cm":[165,171],"weight_kg":[58,65]},
     {"size":"31","waist":80,"hip":97,"length":100,"inseam":76,"height_cm":[168,174],"weight_kg":[63,70]},
     {"size":"32","waist":83,"hip":100,"length":101,"inseam":77,"height_cm":[170,176],"weight_kg":[68,75]},
     {"size":"34","waist":89,"hip":104,"length":102,"inseam":78,"height_cm":[173,180],"weight_kg":[74,84]}]}},
 
-  {"name":"Quần kaki unisex ống rộng","category":"Quần tây/kaki","gender":"UNISEX","description":"Quần kaki ống rộng unisex, vải dày vừa, đứng form, mặc chung được cho nam và nữ.","styleTags":["streetwear","tối giản"],"price":429000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Quần kaki unisex ống rộng","category":"Quần tây/kaki","productType":"trousers","inStock":true,"gender":"UNISEX","description":"Quần kaki ống rộng unisex, vải dày vừa, đứng form, mặc chung được cho nam và nữ.","styleTags":["streetwear","tối giản"],"price":429000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":70,"hip":92,"length":100,"inseam":76,"height_cm":[153,160],"weight_kg":[44,52]},
     {"size":"M","waist":74,"hip":94,"length":102,"inseam":78,"height_cm":[158,166],"weight_kg":[51,59]},
     {"size":"L","waist":80,"hip":98,"length":104,"inseam":80,"height_cm":[164,172],"weight_kg":[58,67]},
     {"size":"XL","waist":86,"hip":104,"length":106,"inseam":82,"height_cm":[170,178],"weight_kg":[66,76]}]}},
-  {"name":"Quần tây unisex ống suông","category":"Quần tây/kaki","gender":"UNISEX","description":"Quần tây ống suông unisex, vải rủ nhẹ, màu trung tính, hợp đi làm và đi chơi.","styleTags":["tối giản","thanh lịch"],"price":459000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Quần tây unisex ống suông","category":"Quần tây/kaki","productType":"trousers","inStock":true,"gender":"UNISEX","description":"Quần tây ống suông unisex, vải rủ nhẹ, màu trung tính, hợp đi làm và đi chơi.","styleTags":["tối giản","thanh lịch"],"price":459000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":70,"hip":92,"length":100,"inseam":76,"height_cm":[153,160],"weight_kg":[44,52]},
     {"size":"M","waist":74,"hip":94,"length":102,"inseam":78,"height_cm":[158,166],"weight_kg":[51,59]},
     {"size":"L","waist":80,"hip":98,"length":104,"inseam":80,"height_cm":[164,172],"weight_kg":[58,67]},
     {"size":"XL","waist":86,"hip":104,"length":106,"inseam":82,"height_cm":[170,178],"weight_kg":[66,76]}]}},
-  {"name":"Quần kaki unisex túi hộp","category":"Quần tây/kaki","gender":"UNISEX","description":"Quần kaki túi hộp unisex, ống rộng, nhiều túi tiện dụng, phong cách đường phố.","styleTags":["streetwear","casual"],"price":469000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Quần kaki unisex túi hộp","category":"Quần tây/kaki","productType":"trousers","inStock":true,"gender":"UNISEX","description":"Quần kaki túi hộp unisex, ống rộng, nhiều túi tiện dụng, phong cách đường phố.","styleTags":["streetwear","casual"],"price":469000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":70,"hip":92,"length":98,"inseam":74,"height_cm":[153,160],"weight_kg":[44,52]},
     {"size":"M","waist":74,"hip":94,"length":100,"inseam":76,"height_cm":[158,166],"weight_kg":[51,59]},
     {"size":"L","waist":80,"hip":98,"length":102,"inseam":78,"height_cm":[164,172],"weight_kg":[58,67]},
     {"size":"XL","waist":86,"hip":104,"length":104,"inseam":80,"height_cm":[170,178],"weight_kg":[66,76]}]}},
-  {"name":"Quần kaki unisex ống đứng","category":"Quần tây/kaki","gender":"UNISEX","description":"Quần kaki ống đứng unisex màu nâu đất, form cổ điển, bền và dễ phối.","styleTags":["casual","vintage"],"price":399000,"sizeChart":{"unit":"cm","sizes":[
+  {"name":"Quần kaki unisex ống đứng","category":"Quần tây/kaki","productType":"trousers","inStock":false,"gender":"UNISEX","description":"Quần kaki ống đứng unisex màu nâu đất, form cổ điển, bền và dễ phối.","styleTags":["casual","vintage"],"price":399000,"sizeChart":{"unit":"cm","sizes":[
     {"size":"S","waist":70,"hip":92,"length":100,"inseam":76,"height_cm":[153,160],"weight_kg":[44,52]},
     {"size":"M","waist":74,"hip":94,"length":102,"inseam":78,"height_cm":[158,166],"weight_kg":[51,59]},
     {"size":"L","waist":80,"hip":98,"length":104,"inseam":80,"height_cm":[164,172],"weight_kg":[58,67]},

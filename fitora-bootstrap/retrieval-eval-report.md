@@ -45,4 +45,3 @@ G1 (tổng): ĐẠT
 | 3 | Áo sơ mi unisex sọc dọc oversize | Áo sơ mi | UNISEX | casual, dạo phố | 0.659 |
 | 4 | Áo sơ mi nữ kẻ sọc oversize | Áo sơ mi | FEMALE | casual, vintage | 0.652 |
 | 5 | Áo sơ mi nam flannel caro | Áo sơ mi | MALE | casual, vintage | 0.646 |
-

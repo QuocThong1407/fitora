@@ -1,5 +1,6 @@
-INSERT INTO fashion.product (code, name, product_type, price_vnd, in_stock)
-VALUES
+INSERT INTO fashion.products (code, name, category, product_type, price, in_stock)
+SELECT code, name, product_type, product_type, price_vnd, in_stock
+FROM (VALUES
     ('SHIRT-001', 'Áo sơ mi mẫu 1', 'shirt', 180000, true),
     ('SHIRT-002', 'Áo sơ mi mẫu 2', 'shirt', 180000, true),
     ('SHIRT-003', 'Áo sơ mi mẫu 3', 'shirt', 190000, true),
@@ -25,4 +26,5 @@ VALUES
     ('SHIRT-023', 'Áo sơ mi vải linen', 'shirt', 300001, true),
     ('SHOES-001', 'Giày vải trắng', 'shoes', 220000, false),
     ('PANTS-001', 'Quần ống suông', 'pants', 270000, true)
+) AS sample(code, name, product_type, price_vnd, in_stock)
 ON CONFLICT (code) DO NOTHING;

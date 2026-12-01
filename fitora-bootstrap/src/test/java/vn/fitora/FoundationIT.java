@@ -65,44 +65,101 @@ class FoundationIT {
                 String.class)).containsExactlyInAnyOrder("agent", "fashion");
         assertThat(flyway.info().applied())
                 .extracting(migration -> migration.getVersion().getVersion())
-                .containsExactly("1", "2", "3", "4", "5");
+                .containsExactly("1", "2", "3", "4", "5", "6");
         assertThat(flyway.info().pending()).isEmpty();
         assertThat(flyway.validateWithResult().validationSuccessful).isTrue();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
     }
 
     @Test
-    void upgradesDevelopV2DatabaseToV3WithoutLosingProducts() throws Exception {
+    void upgradesV5AndPreservesBothProductSetsAndEmbeddings() throws Exception {
         String databaseName = "catalog_upgrade";
         jdbc.execute("CREATE DATABASE " + databaseName);
         String url = POSTGRES.getJdbcUrl().replace("/" + POSTGRES.getDatabaseName(), "/" + databaseName);
         Flyway baseline = Flyway.configure()
                 .dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword())
-                .target("2")
+                .target("5")
                 .load();
-        assertThat(baseline.migrate().migrationsExecuted).isEqualTo(2);
+        assertThat(baseline.migrate().migrationsExecuted).isEqualTo(5);
 
         try (Connection connection = DriverManager.getConnection(url, POSTGRES.getUsername(), POSTGRES.getPassword());
-                var statement = connection.createStatement()) {
-            statement.executeUpdate(
-                    "INSERT INTO fashion.products (name, category, price) VALUES ('Existing', 'shirt', 100)");
+             var statement = connection.createStatement()) {
+            statement.executeUpdate("""
+                    INSERT INTO fashion.products (id, name, category, price)
+                    VALUES ('11111111-1111-1111-1111-111111111111', 'Existing', 'Áo sơ mi', 100)
+                    """);
+            statement.executeUpdate("""
+                    INSERT INTO fashion.product_embeddings (product_id, embedding)
+                    VALUES ('11111111-1111-1111-1111-111111111111', array_fill(0.1::real, ARRAY[768])::vector)
+                    """);
+            statement.executeUpdate("""
+                    INSERT INTO fashion.product (code, name, product_type, price_vnd, in_stock)
+                    VALUES ('OLD-001', 'Legacy', 'shirt', 300000, false)
+                    """);
         }
 
         Flyway upgraded = Flyway.configure()
                 .dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword())
                 .load();
-        assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(3);
+        assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(1);
         assertThat(upgraded.validateWithResult().validationSuccessful).isTrue();
         try (Connection connection = DriverManager.getConnection(url, POSTGRES.getUsername(), POSTGRES.getPassword());
                 var statement = connection.createStatement()) {
             try (var products = statement.executeQuery("SELECT count(*) FROM fashion.products")) {
                 assertThat(products.next()).isTrue();
-                assertThat(products.getInt(1)).isEqualTo(1);
+                assertThat(products.getInt(1)).isEqualTo(2);
             }
-            try (var catalog = statement.executeQuery("SELECT count(*) FROM fashion.product")) {
-                assertThat(catalog.next()).isTrue();
-                assertThat(catalog.getInt(1)).isZero();
+            try (var legacy = statement.executeQuery(
+                    "SELECT price, in_stock, product_type FROM fashion.products WHERE code = 'OLD-001'")) {
+                assertThat(legacy.next()).isTrue();
+                assertThat(legacy.getInt("price")).isEqualTo(300000);
+                assertThat(legacy.getBoolean("in_stock")).isFalse();
+                assertThat(legacy.getString("product_type")).isEqualTo("shirt");
             }
+            try (var embedding = statement.executeQuery(
+                    "SELECT count(*) FROM fashion.product_embeddings WHERE product_id = '11111111-1111-1111-1111-111111111111'")) {
+                assertThat(embedding.next()).isTrue();
+                assertThat(embedding.getInt(1)).isEqualTo(1);
+            }
+            try (var oldTable = statement.executeQuery("SELECT to_regclass('fashion.product')")) {
+                assertThat(oldTable.next()).isTrue();
+                assertThat(oldTable.getString(1)).isNull();
+            }
+        }
+    }
+
+    @Test
+    void upgradeRollsBackWhenLegacyCodesConflict() throws Exception {
+        String databaseName = "catalog_conflict";
+        jdbc.execute("CREATE DATABASE " + databaseName);
+        String url = POSTGRES.getJdbcUrl().replace("/" + POSTGRES.getDatabaseName(), "/" + databaseName);
+        Flyway.configure().dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword()).target("5")
+                .load().migrate();
+        try (Connection connection = DriverManager.getConnection(url, POSTGRES.getUsername(), POSTGRES.getPassword());
+             var statement = connection.createStatement()) {
+            statement.executeUpdate("""
+                    INSERT INTO fashion.products (id, name, category, price)
+                    VALUES ('11111111-1111-1111-1111-111111111111', 'Existing', 'shirt', 100)
+                    """);
+            statement.executeUpdate("""
+                    INSERT INTO fashion.product (code, name, product_type, price_vnd, in_stock)
+                    VALUES ('P-11111111111111111111111111111111', 'Legacy', 'shirt', 100, true)
+                    """);
+        }
+        Flyway upgraded = Flyway.configure().dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword()).load();
+        assertThatThrownBy(upgraded::migrate).isInstanceOf(org.flywaydb.core.api.FlywayException.class);
+        try (Connection connection = DriverManager.getConnection(url, POSTGRES.getUsername(), POSTGRES.getPassword());
+             var statement = connection.createStatement();
+             var result = statement.executeQuery("""
+                     SELECT (SELECT count(*) FROM fashion.products),
+                            (SELECT count(*) FROM fashion.product),
+                            (SELECT count(*) FROM information_schema.columns
+                             WHERE table_schema = 'fashion' AND table_name = 'products' AND column_name = 'code')
+                     """)) {
+            assertThat(result.next()).isTrue();
+            assertThat(result.getInt(1)).isEqualTo(1);
+            assertThat(result.getInt(2)).isEqualTo(1);
+            assertThat(result.getInt(3)).isZero();
         }
     }
 
@@ -177,10 +234,10 @@ class FoundationIT {
 
     @Test
     @Sql("/demo/catalog-products.sql")
-    void postgresEnforcesProductConstraints() {
+    void postgresEnforcesProductConstraints() throws Exception {
         String insert = """
-                INSERT INTO fashion.product (code, name, product_type, price_vnd, in_stock)
-                VALUES (?, ?, 'shirt', ?, ?)
+                INSERT INTO fashion.products (code, name, category, product_type, price, in_stock)
+                VALUES (?, ?, 'shirt', 'shirt', ?, ?)
                 """;
         assertThatThrownBy(() -> jdbc.update(insert, "SHIRT-001", "Duplicate", 100, true))
                 .isInstanceOf(DataIntegrityViolationException.class);
@@ -188,8 +245,8 @@ class FoundationIT {
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.update(insert, "INVALID-NAME", " \t", 100, true))
                 .isInstanceOf(DataIntegrityViolationException.class);
-        assertThatThrownBy(() -> jdbc.update(insert, "MISSING-STOCK", "Product", 100, null))
-                .isInstanceOf(DataIntegrityViolationException.class);
+        jdbc.update(insert, "UNKNOWN-STOCK", "Product", 100, null);
+        assertThat(codes(get(CATALOG + "?maxPrice=100"))).doesNotContain("UNKNOWN-STOCK");
     }
 
     @Test
@@ -197,7 +254,7 @@ class FoundationIT {
         try (Connection connection = dataSource.getConnection(); var statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             try {
-                statement.execute("LOCK TABLE fashion.product IN ACCESS EXCLUSIVE MODE");
+                statement.execute("LOCK TABLE fashion.products IN ACCESS EXCLUSIVE MODE");
                 HttpResponse<String> response = get(CATALOG);
                 assertThat(response.statusCode()).isEqualTo(503);
                 assertThat(JsonPath.<String>read(response.body(), "$.code")).isEqualTo("CATALOG_UNAVAILABLE");
