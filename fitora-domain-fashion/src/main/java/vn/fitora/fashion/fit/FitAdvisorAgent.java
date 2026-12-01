@@ -22,8 +22,8 @@ public class FitAdvisorAgent implements Agent {
     public static final String INTENT = "size_advice";
 
     static final int TOP_K = 3;
-    // TẠM: đoán, sẽ chỉnh theo kết quả đo retrieval (bước 5).
-    static final double MIN_SCORE = 0.6;
+    // Hiệu chỉnh theo fit-calibration-report.md (17 câu): gap tách nhóm đúng/mơ hồ tốt hơn score.
+    static final double MIN_SCORE = 0.70;
     static final double MIN_GAP = 0.03;
 
     private static final String FALLBACK = "Xin lỗi, mình chưa tư vấn size được lúc này. Bạn thử lại sau nhé.";
