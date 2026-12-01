@@ -11,6 +11,9 @@ import vn.fitora.core.EmbeddingClient;
 import vn.fitora.core.LlmClient;
 import vn.fitora.fashion.StubAgent;
 import vn.fitora.fashion.catalog.ProductRetriever;
+import vn.fitora.fashion.fit.FitAdvisorAgent;
+import vn.fitora.fashion.fit.MeasurementProvider;
+import vn.fitora.fashion.fit.SizeChartProvider;
 import vn.fitora.fashion.stylist.FashionStylistAgent;
 import vn.fitora.fashion.stylist.StylistProfileProvider;
 
@@ -26,6 +29,16 @@ class AgentConfiguration {
     @Order(2)
     Agent stubAgent() {
         return new StubAgent();
+    }
+
+    // Order(3): AgentOrchestrator hiện hardcode get(0) nên không ảnh hưởng luồng
+    // Stylist.
+    // Chỉ gọi được qua /api/chat khi làm router (intent "size_advice").
+    @Bean
+    @Order(3)
+    Agent fitAdvisorAgent(EmbeddingClient embeddings, ProductRetriever retriever,
+            SizeChartProvider charts, MeasurementProvider measurements) {
+        return new FitAdvisorAgent(embeddings, retriever, charts, measurements);
     }
 
     @Bean
