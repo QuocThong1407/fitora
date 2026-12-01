@@ -71,28 +71,11 @@ Ví dụ khi gọi với `maxPrice=-1`:
 
 ## Bảng PostgreSQL
 
-Mỗi dòng trong `fashion.product` là một sản phẩm. Mã sản phẩm là định danh duy nhất, ổn định và dùng để phân định thứ tự khi đồng giá. Giá là số nguyên VND. Trạng thái tồn kho chỉ cần hai giá trị cho lát cắt này. Bản phác thảo DDL dùng khóa chính và ràng buộc dữ liệu ở PostgreSQL. [PostgreSQL 17 về constraints](https://www.postgresql.org/docs/17/ddl-constraints.html)
+Catalog và bộ tìm kiếm vector cùng đọc `fashion.products`. UUID `id` là khóa nội bộ và liên kết với embedding. `code` là mã công khai duy nhất, `product_type` là mã loại, `price` lưu giá VND và `in_stock` lưu tình trạng còn hàng.
 
-```sql
-CREATE TABLE fashion.product (
-    code         varchar(64) PRIMARY KEY,
-    name         varchar(200) NOT NULL,
-    product_type varchar(40) NOT NULL,
-    price_vnd    integer NOT NULL,
-    in_stock     boolean NOT NULL,
-    CONSTRAINT product_code_format CHECK (code ~ '^[A-Z0-9]+(-[A-Z0-9]+)*$'),
-    CONSTRAINT product_name_nonblank CHECK (name ~ '[^[:space:]]'),
-    CONSTRAINT product_type_format CHECK (product_type ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
-    CONSTRAINT product_price_nonnegative CHECK (price_vnd >= 0)
-);
+[V5](../fitora-infrastructure/src/main/resources/db/migration/V5__unify_product_catalog.sql) bổ sung các cột Catalog, chuyển các dòng từ `fashion.product` sang `fashion.products`, giữ nguyên mã và tồn kho của các dòng cũ, rồi xóa bảng cũ trong cùng migration. UUID và embedding cũ được giữ nguyên. Dòng cũ chưa rõ tồn kho có `in_stock = NULL` và chưa xuất hiện trong API cho đến khi được cập nhật. Trạng thái tồn kho của bộ seed là dữ liệu giả lập phục vụ demo.
 
-CREATE INDEX product_catalog_order_idx
-    ON fashion.product (in_stock DESC, price_vnd ASC, code ASC);
-```
-
-- **Migration.** [V3](../fitora-infrastructure/src/main/resources/db/migration/V3__create_fashion_product.sql) chạy sau V2 của nhánh develop trên schema do [V1](../fitora-infrastructure/src/main/resources/db/migration/V1__create_module_schemas.sql) tạo. Dữ liệu giả được nạp riêng cho local demo và test để có thể kiểm soát bộ mẫu theo môi trường.
-- **Truy vấn.** Adapter JDBC gắn tham số qua prepared statement và đặt thời hạn truy vấn 5 giây. Thêm điều kiện loại và giá khi bộ lọc tương ứng có mặt. Dùng `ORDER BY in_stock DESC, price_vnd ASC, code ASC`, sau đó lấy 21 dòng với offset `(page - 1) * 20` tính bằng số nguyên 64-bit. Trả tối đa 20 dòng và đặt `nextPage` thành `null` nếu thiếu dòng thứ 21. Index phục vụ thứ tự duyệt mặc định. Đo truy vấn theo loại khi dữ liệu tăng để xác định có cần thêm index hay không. [PostgreSQL 17 về phân trang](https://www.postgresql.org/docs/17/queries-limit.html)
-- **Tính nhất quán.** Mỗi request dùng một truy vấn đọc. Trên cùng bộ dữ liệu, khóa chính giữ thứ tự ổn định giữa các trang. Khi giá, tồn kho hoặc tập sản phẩm thay đổi giữa hai request, phân trang theo offset có thể lặp hoặc bỏ qua mục. Giới hạn này phù hợp với bộ dữ liệu demo cố định.
+Adapter JDBC lọc `in_stock IS NOT NULL`, dùng prepared statement và thời hạn truy vấn 5 giây. Kết quả được sắp xếp theo tồn kho, giá và mã trước khi chia trang. Khi dữ liệu đổi giữa các request, phân trang theo offset có thể lặp hoặc bỏ qua mục. [PostgreSQL 17 về phân trang](https://www.postgresql.org/docs/17/queries-limit.html)
 
 ## Luồng xử lý và trách nhiệm
 
@@ -110,7 +93,7 @@ CREATE INDEX product_catalog_order_idx
 | Mọi sản phẩm phù hợp đều hết hàng | `200` với danh sách sản phẩm `OUT_OF_STOCK`. |
 | Có 22 sản phẩm phù hợp | Trang 1 có đúng 20 mục, `nextPage=2`. Trang 2 có hai mục còn lại theo đúng thứ tự, `nextPage=null`. Không lặp hoặc bỏ sót khi dữ liệu giữ nguyên. |
 | Không khớp, giá sai và lỗi PostgreSQL | Ba kết quả phân biệt qua `200` với mảng rỗng, `400` và `503`. Lỗi bất ngờ trả `500` với thông báo an toàn. |
-| Migration | V1 và V2 áp dụng được vào PostgreSQL mới. Database đã có V1 chỉ cần chạy tiếp V2. Kiểm tra những ràng buộc về mã trùng, giá âm, tên rỗng và trường bắt buộc. |
+| Migration | V1 đến V5 áp dụng được vào PostgreSQL mới. Database V4 giữ được sản phẩm, mã, tồn kho và embedding khi nâng cấp. Kiểm tra mã trùng, giá âm, tên rỗng và tồn kho chưa biết. |
 
 Bộ mẫu dành cho test phân trang cần 22 áo khớp gồm 20 áo còn hàng và hai áo hết hàng, một áo có giá đúng ngưỡng và ít nhất hai áo đồng giá. Thêm một áo vượt ngưỡng và một loại chỉ có sản phẩm hết hàng để kiểm tra bộ lọc và tồn kho.
 
