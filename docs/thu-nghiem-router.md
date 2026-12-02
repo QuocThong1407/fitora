@@ -4,20 +4,12 @@ Chế độ `mock` dành cho kiểm tra luồng kỹ thuật. Bộ phân loại 
 
 ## Chạy local
 
-1. Tạo `.env` từ `.env.example` nếu chưa có, thiết lập mật khẩu database local, `FITORA_LLM_PROVIDER=mock` và `FITORA_DEV_USER_HEADER=true`.
-2. Chạy `.\scripts\dev.ps1 db-up`, sau đó `.\scripts\dev.ps1 run`. Chỉ dùng development header trong môi trường local đáng tin cậy.
-3. Trong database local, tạo thủ công user mẫu sau khi migration chạy. Lệnh dưới chỉ dành cho môi trường phát triển; giá trị mật khẩu `!` không phải mật khẩu đăng nhập:
-
-```sql
-INSERT INTO agent.users (id, email, password_hash)
-VALUES ('11111111-1111-1111-1111-111111111111', 'dev-user@example.invalid', '!')
-ON CONFLICT (id) DO NOTHING;
-```
-
-4. Tại PowerShell khác, gọi API (thay cổng nếu đã cấu hình khác):
+1. Cấu hình và đăng ký tài khoản theo [hướng dẫn xác thực](thiet-ke-xac-thuc.md), đặt `FITORA_LLM_PROVIDER=mock`.
+2. Chạy `.\scripts\dev.ps1 db-up`, sau đó `.\scripts\dev.ps1 run`.
+3. Tại PowerShell khác, đăng ký hoặc đăng nhập để lấy `$tokens`, rồi gọi API (thay cổng nếu đã cấu hình khác):
 
 ```powershell
-$headers = @{ 'X-User-Id' = '11111111-1111-1111-1111-111111111111' }
+$headers = @{ Authorization = "Bearer $($tokens.accessToken)" }
 $body = @{ message = 'Gợi ý phối đồ đi chơi' } | ConvertTo-Json
 Invoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/chat' -Headers $headers -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($body))
 ```
@@ -26,7 +18,7 @@ Trường `agent` dự kiến là `fashion-stylist`. Đổi `message` thành `T�
 
 Để hỏi tiếp trong cùng hội thoại, gửi `sessionId` từ response trước cùng `message` mới. Tin nhắn được lưu trong `agent.messages`; người dùng khác không thể tiếp tục hội thoại bằng cùng ID. ID chưa có hoặc không thuộc user trả 404. Không gửi `sessionId` sẽ tạo hội thoại mới. Phiên đồng bộ hiện lưu tin nhắn user trước khi gọi agent và lưu câu trả lời sau đó; lỗi giữa chừng có thể để lại tin nhắn user mà chưa có câu trả lời.
 
-**Thay đổi hợp đồng:** phiên bản cũ chấp nhận `sessionId` bất kỳ và header dev không cần tài khoản trong database. Phiên bản lưu hội thoại yêu cầu tài khoản đã tồn tại; `sessionId` do client gửi phải thuộc hội thoại đã được tạo trước đó. Client cần bắt đầu lượt đầu không có `sessionId`, sau đó dùng ID server trả về. Chưa có API liệt kê hội thoại hoặc đọc lịch sử trực tiếp.
+**Thay đổi hợp đồng:** client cần gửi Bearer access token thay cho `X-User-Id` và bắt đầu lượt đầu không có `sessionId`, sau đó dùng ID server trả về. Chưa có API liệt kê hội thoại hoặc đọc lịch sử trực tiếp.
 
 ## Kiểm tra Gemini thật
 

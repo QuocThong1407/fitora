@@ -3,6 +3,8 @@ info:
   title: FITORA API
   version: 0.0.1
 tags:
+  - name: Authentication
+    description: Registration, login and session tokens
   - name: Measurements
     description: Authenticated user's body measurements
   - name: Chat
@@ -10,18 +12,152 @@ tags:
   - name: Catalog
     description: Public fashion catalog
 paths:
+  /api/auth/register:
+    post:
+      tags: [Authentication]
+      operationId: register
+      summary: Register and start a session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201':
+          description: Account created and session tokens issued; response is not cacheable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthTokens' }
+        '400':
+          description: Invalid input or password policy violation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '409':
+          description: Email already registered.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '500':
+          description: Unexpected authentication failure.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /api/auth/login:
+    post:
+      tags: [Authentication]
+      operationId: login
+      summary: Authenticate and start a new session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Session tokens issued; response is not cacheable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthTokens' }
+        '400':
+          description: Invalid input.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401':
+          description: Invalid credentials.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '500':
+          description: Unexpected authentication failure.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /api/auth/refresh:
+    post:
+      tags: [Authentication]
+      operationId: refreshSession
+      summary: Rotate refresh token and issue an access token
+      description: Refresh tokens are valid for at most seven days from session creation and are single-use.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequest' }
+      responses:
+        '200':
+          description: New access and refresh tokens; response is not cacheable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthTokens' }
+        '400':
+          description: Invalid input.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401':
+          description: Invalid, expired or already used refresh token.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '500':
+          description: Unexpected authentication failure.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /api/auth/logout:
+    post:
+      tags: [Authentication]
+      operationId: logoutSession
+      summary: Revoke the session identified by the refresh token
+      description: Revokes only this session. Repeated logout of a well-formed token is idempotent.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequest' }
+      responses:
+        '204': { description: Session revoked or already absent. }
+        '400':
+          description: Invalid request body.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401':
+          description: Malformed refresh token.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '500':
+          description: Unexpected authentication failure.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
   /api/users/me/measurements:
     patch:
       tags: [Measurements]
       operationId: updateMyMeasurements
       summary: Update the authenticated user's measurements
       security:
-        - DevUserHeader: []
+        - BearerAuth: []
       description: |
         Update only fields present in the JSON object; null clears a field.
         Send at least one field. Numeric values must be greater than zero, at most
         9999.9, and contain at most one decimal digit in their JSON representation.
-        The user must already exist. The development identity header is disabled by default.
+        The user must already exist and authenticate with an access token.
       requestBody:
         required: true
         content:
@@ -87,7 +223,7 @@ paths:
       operationId: chat
       summary: Start or continue a conversation
       security:
-        - DevUserHeader: []
+        - BearerAuth: []
       description: |
         Omit sessionId to create a conversation for an existing authenticated user.
         Supply an existing owned sessionId to continue it. User messages are saved before
@@ -274,12 +410,43 @@ paths:
                         const: CATALOG_UNAVAILABLE
 components:
   securitySchemes:
-    DevUserHeader:
-      type: apiKey
-      in: header
-      name: X-User-Id
-      description: Development-only identity header, disabled by default; not production authentication.
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
   schemas:
+    ApiError:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+    RegisterRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 255 }
+        password: { type: string, minLength: 8, description: At most 72 UTF-8 bytes. }
+        displayName: { type: [string, 'null'], maxLength: 100 }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 255 }
+        password: { type: string, minLength: 8, description: At most 72 UTF-8 bytes. }
+    RefreshRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken: { type: string, minLength: 1, maxLength: 128 }
+    AuthTokens:
+      type: object
+      required: [accessToken, refreshToken, tokenType, expiresIn]
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        tokenType: { type: string, const: Bearer }
+        expiresIn: { type: integer, minimum: 0, maximum: 900 }
     MeasurementValue:
       type: [number, 'null']
       exclusiveMinimum: 0
