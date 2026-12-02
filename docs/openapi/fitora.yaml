@@ -3,11 +3,84 @@ info:
   title: FITORA API
   version: 0.0.1
 tags:
+  - name: Measurements
+    description: Authenticated user's body measurements
   - name: Chat
     description: Authenticated synchronous conversation prototype
   - name: Catalog
     description: Public fashion catalog
 paths:
+  /api/users/me/measurements:
+    patch:
+      tags: [Measurements]
+      operationId: updateMyMeasurements
+      summary: Update the authenticated user's measurements
+      security:
+        - DevUserHeader: []
+      description: |
+        Update only fields present in the JSON object; null clears a field.
+        Send at least one field. Numeric values must be greater than zero, at most
+        9999.9, and contain at most one decimal digit in their JSON representation.
+        The user must already exist. The development identity header is disabled by default.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                heightCm: { $ref: '#/components/schemas/MeasurementValue' }
+                weightKg: { $ref: '#/components/schemas/MeasurementValue' }
+                bustCm: { $ref: '#/components/schemas/MeasurementValue' }
+                waistCm: { $ref: '#/components/schemas/MeasurementValue' }
+                hipCm: { $ref: '#/components/schemas/MeasurementValue' }
+      responses:
+        '200':
+          description: Current measurements after the update; null means not provided.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [heightCm, weightKg, bustCm, waistCm, hipCm]
+                properties:
+                  heightCm: { $ref: '#/components/schemas/MeasurementValue' }
+                  weightKg: { $ref: '#/components/schemas/MeasurementValue' }
+                  bustCm: { $ref: '#/components/schemas/MeasurementValue' }
+                  waistCm: { $ref: '#/components/schemas/MeasurementValue' }
+                  hipCm: { $ref: '#/components/schemas/MeasurementValue' }
+        '400':
+          description: Invalid or empty update.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - properties:
+                      status: { const: 400 }
+                      code: { const: INVALID_MEASUREMENTS }
+        '401': { description: Authentication required. }
+        '403':
+          description: Authenticated identity has no user record.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - properties:
+                      status: { const: 403 }
+                      code: { const: USER_NOT_FOUND }
+        '500':
+          description: Unexpected update failure.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - properties:
+                      status: { const: 500 }
+                      code: { const: INTERNAL_ERROR }
   /api/chat:
     post:
       tags: [Chat]
@@ -207,6 +280,11 @@ components:
       name: X-User-Id
       description: Development-only identity header, disabled by default; not production authentication.
   schemas:
+    MeasurementValue:
+      type: [number, 'null']
+      exclusiveMinimum: 0
+      maximum: 9999.9
+      multipleOf: 0.1
     ProductType:
       type: string
       minLength: 1
