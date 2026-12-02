@@ -43,6 +43,7 @@ build/
 
 README.md
 /graphify-out/
+/tasks/
 ### Generated Java / IDE output ###
 **/bin/
 **/out/

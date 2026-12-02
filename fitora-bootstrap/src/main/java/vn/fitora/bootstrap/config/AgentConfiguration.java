@@ -4,12 +4,18 @@ package vn.fitora.bootstrap.config;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.annotation.Order;
 import vn.fitora.core.Agent;
 import vn.fitora.core.AgentOrchestrator;
 import vn.fitora.core.EmbeddingClient;
 import vn.fitora.core.LlmClient;
+import vn.fitora.core.IntentClassifier;
+import vn.fitora.core.ConversationService;
+import vn.fitora.core.ConversationStore;
 import vn.fitora.fashion.StubAgent;
+import vn.fitora.fashion.FashionIntentClassifier;
+import vn.fitora.fashion.MockFashionIntentClassifier;
 import vn.fitora.fashion.catalog.ProductRetriever;
 import vn.fitora.fashion.fit.FitAdvisorAgent;
 import vn.fitora.fashion.fit.MeasurementProvider;
@@ -31,9 +37,6 @@ class AgentConfiguration {
         return new StubAgent();
     }
 
-    // Order(3): AgentOrchestrator hiện hardcode get(0) nên không ảnh hưởng luồng
-    // Stylist.
-    // Chỉ gọi được qua /api/chat khi làm router (intent "size_advice").
     @Bean
     @Order(3)
     Agent fitAdvisorAgent(EmbeddingClient embeddings, ProductRetriever retriever,
@@ -42,7 +45,24 @@ class AgentConfiguration {
     }
 
     @Bean
-    AgentOrchestrator agentOrchestrator(List<Agent> agents) {
-        return new AgentOrchestrator(agents);
+    @ConditionalOnProperty(name = "fitora.llm.provider", havingValue = "mock", matchIfMissing = true)
+    IntentClassifier mockIntentClassifier() {
+        return new MockFashionIntentClassifier();
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "fitora.llm.provider", havingValue = "gemini")
+    IntentClassifier llmIntentClassifier(LlmClient llm) {
+        return new FashionIntentClassifier(llm);
+    }
+
+    @Bean
+    AgentOrchestrator agentOrchestrator(List<Agent> agents, IntentClassifier classifier) {
+        return new AgentOrchestrator(agents, classifier);
+    }
+
+    @Bean
+    ConversationService conversationService(ConversationStore store, AgentOrchestrator orchestrator) {
+        return new ConversationService(store, orchestrator);
     }
 }
