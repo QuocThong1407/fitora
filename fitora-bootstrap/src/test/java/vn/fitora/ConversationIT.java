@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.junit.jupiter.Container;
@@ -32,6 +33,7 @@ class ConversationIT {
     }
     @LocalServerPort int port;
     @Autowired JdbcTemplate jdbc;
+    @Autowired JwtEncoder encoder;
 
     @Test void persistsTurnsRejectsOtherUsersAndRequiresExistingUser() throws Exception {
         UUID owner = UUID.randomUUID(), stranger = UUID.randomUUID();
@@ -45,14 +47,14 @@ class ConversationIT {
         assertThat(second.statusCode()).isEqualTo(200);
         assertThat(JsonPath.<String>read(second.body(), "$.agent")).isEqualTo("fashion-stylist");
         assertThat(send(stranger, "{\"sessionId\":\"" + session + "\",\"message\":\"hello\"}").statusCode()).isEqualTo(404);
-        assertThat(send(UUID.randomUUID(), "{\"message\":\"hello\"}").statusCode()).isEqualTo(403);
+        assertThat(send(UUID.randomUUID(), "{\"message\":\"hello\"}").statusCode()).isEqualTo(401);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM agent.messages WHERE conversation_id = ?", Integer.class,
                 UUID.fromString(session))).isEqualTo(4);
     }
 
     private HttpResponse<String> send(UUID user, String body) throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/chat"))
-                .header("Content-Type", "application/json; charset=utf-8").header("X-User-Id", user.toString())
+                .header("Content-Type", "application/json; charset=utf-8").header("Authorization", "Bearer " + TestJwtTokens.create(user, jdbc, encoder))
                 .POST(HttpRequest.BodyPublishers.ofString(body)).build();
         try (HttpClient client = HttpClient.newHttpClient()) {
             return client.send(request, HttpResponse.BodyHandlers.ofString());

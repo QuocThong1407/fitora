@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.junit.jupiter.Container;
@@ -42,6 +43,7 @@ class MeasurementsIT {
     }
     @LocalServerPort int port;
     @Autowired JdbcTemplate jdbc;
+    @Autowired JwtEncoder encoder;
     @Autowired MeasurementProvider provider;
 
     @Test void updateClearValidateAndReadThroughFitAdvisorPort() throws Exception {
@@ -82,7 +84,7 @@ class MeasurementsIT {
             contract.assertMatches(PATH, "patch", 400, patch(owner, invalid));
         }
         contract.assertMatches(PATH, "patch", 401, patch(null, "{\"heightCm\":170}"));
-        contract.assertMatches(PATH, "patch", 403, patch(UUID.randomUUID(), "{\"heightCm\":170}"));
+        contract.assertMatches(PATH, "patch", 401, patch(UUID.randomUUID(), "{\"heightCm\":170}"));
         assertThat(provider.find(owner).orElseThrow().waistCm()).isEqualTo(70.0);
     }
 
@@ -102,7 +104,7 @@ class MeasurementsIT {
     private HttpResponse<String> patch(UUID user, String body) throws Exception {
         var builder = HttpRequest.newBuilder(URI.create("http://localhost:" + port + PATH))
                 .header("Content-Type", "application/json").method("PATCH", HttpRequest.BodyPublishers.ofString(body));
-        if (user != null) builder.header("X-User-Id", user.toString());
+        if (user != null) builder.header("Authorization", "Bearer " + TestJwtTokens.create(user, jdbc, encoder));
         try (var client = HttpClient.newHttpClient()) { return client.send(builder.build(), HttpResponse.BodyHandlers.ofString()); }
     }
 }
