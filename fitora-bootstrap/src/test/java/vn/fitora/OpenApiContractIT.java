@@ -21,6 +21,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.jdbc.Sql;
@@ -48,6 +49,7 @@ class OpenApiContractIT {
     }
     @LocalServerPort int port;
     @Autowired JdbcTemplate jdbc;
+    @Autowired JwtEncoder encoder;
     @Autowired Blocker blocker;
 
     @Test
@@ -70,7 +72,7 @@ class OpenApiContractIT {
         contract.assertMatches(CHAT, "post", 400, post(owner, "{\"message\":\"\"}"));
         contract.assertMatches(CHAT, "post", 400, post(owner, "{bad"));
         contract.assertMatches(CHAT, "post", 401, post(null, "{\"message\":\"hello\"}"));
-        contract.assertMatches(CHAT, "post", 403, post(UUID.randomUUID(), "{\"message\":\"hello\"}"));
+        contract.assertMatches(CHAT, "post", 401, post(UUID.randomUUID(), "{\"message\":\"hello\"}"));
         contract.assertMatches(CHAT, "post", 404, post(stranger, body(session, "hello")));
 
         try (var pool = Executors.newSingleThreadExecutor()) {
@@ -126,7 +128,7 @@ class OpenApiContractIT {
         var builder = HttpRequest.newBuilder(URI.create("http://localhost:" + port + CHAT))
                 .header("Content-Type", "application/json; charset=utf-8")
                 .timeout(Duration.ofSeconds(15)).POST(HttpRequest.BodyPublishers.ofString(body));
-        if (user != null) builder.header("X-User-Id", user.toString());
+        if (user != null) builder.header("Authorization", "Bearer " + TestJwtTokens.create(user, jdbc, encoder));
         try (var client = HttpClient.newHttpClient()) { return client.send(builder.build(), HttpResponse.BodyHandlers.ofString()); }
     }
     private HttpResponse<String> get(String path) throws Exception {

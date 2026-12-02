@@ -49,4 +49,4 @@ fitora:
       model: gemini-3.5-flash-lite
       embedding-model: gemini-embedding-001
   security:
-    dev-user-header: ${FITORA_DEV_USER_HEADER:false}
+    jwt-secret: ${FITORA_JWT_SECRET:}

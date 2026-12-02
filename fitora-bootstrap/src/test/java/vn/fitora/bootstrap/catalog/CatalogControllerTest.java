@@ -30,6 +30,8 @@ import static vn.fitora.bootstrap.catalog.CatalogController.PRODUCT_SEARCH_PATH;
 @WebMvcTest(CatalogController.class)
 @Import({CatalogConfiguration.class, SecurityConfiguration.class})
 class CatalogControllerTest {
+    @MockitoBean
+    org.springframework.security.oauth2.jwt.JwtDecoder jwtDecoder;
     @Autowired
     private MockMvc mvc;
 

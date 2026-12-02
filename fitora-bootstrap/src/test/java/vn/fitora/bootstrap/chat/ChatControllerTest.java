@@ -29,11 +29,14 @@ import vn.fitora.core.MessageRole;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 @WebMvcTest(controllers = ChatController.class)
 @Import({ SecurityConfiguration.class, ApiExceptionHandler.class, ChatExceptionHandler.class, ChatControllerTest.TestAgents.class })
 @TestPropertySource(properties = "fitora.security.dev-user-header=true")
 class ChatControllerTest {
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    org.springframework.security.oauth2.jwt.JwtDecoder jwtDecoder;
     private static final String USER_ID = "11111111-1111-1111-1111-111111111111";
 
     @Autowired
@@ -41,7 +44,7 @@ class ChatControllerTest {
 
     @Test
     void returnsReplyAndGeneratesSessionId() throws Exception {
-        mvc.perform(post("/api/chat").header("X-User-Id", USER_ID)
+        mvc.perform(post("/api/chat").with(jwt().jwt(token -> token.subject(USER_ID)))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"hi\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sessionId").isNotEmpty())
@@ -52,7 +55,7 @@ class ChatControllerTest {
     @Test
     void keepsProvidedSessionId() throws Exception {
         UUID session = UUID.randomUUID();
-        mvc.perform(post("/api/chat").header("X-User-Id", USER_ID)
+        mvc.perform(post("/api/chat").with(jwt().jwt(token -> token.subject(USER_ID)))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"sessionId\":\"" + session + "\",\"message\":\"hi\"}"))
                 .andExpect(status().isOk())
@@ -74,7 +77,7 @@ class ChatControllerTest {
 
     @Test
     void blankMessageIsBadRequest() throws Exception {
-        mvc.perform(post("/api/chat").header("X-User-Id", USER_ID)
+        mvc.perform(post("/api/chat").with(jwt().jwt(token -> token.subject(USER_ID)))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
@@ -83,14 +86,14 @@ class ChatControllerTest {
     @Test
     void tooLongMessageIsBadRequest() throws Exception {
         String longMessage = "a".repeat(4001);
-        mvc.perform(post("/api/chat").header("X-User-Id", USER_ID)
+        mvc.perform(post("/api/chat").with(jwt().jwt(token -> token.subject(USER_ID)))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"" + longMessage + "\"}"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void malformedBodyIsBadRequest() throws Exception {
-        mvc.perform(post("/api/chat").header("X-User-Id", USER_ID)
+        mvc.perform(post("/api/chat").with(jwt().jwt(token -> token.subject(USER_ID)))
                 .contentType(MediaType.APPLICATION_JSON).content("{bad"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"));
