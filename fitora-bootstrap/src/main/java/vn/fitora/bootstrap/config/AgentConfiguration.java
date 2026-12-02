@@ -11,6 +11,8 @@ import vn.fitora.core.AgentOrchestrator;
 import vn.fitora.core.EmbeddingClient;
 import vn.fitora.core.LlmClient;
 import vn.fitora.core.IntentClassifier;
+import vn.fitora.core.ConversationService;
+import vn.fitora.core.ConversationStore;
 import vn.fitora.fashion.StubAgent;
 import vn.fitora.fashion.FashionIntentClassifier;
 import vn.fitora.fashion.MockFashionIntentClassifier;
@@ -57,5 +59,10 @@ class AgentConfiguration {
     @Bean
     AgentOrchestrator agentOrchestrator(List<Agent> agents, IntentClassifier classifier) {
         return new AgentOrchestrator(agents, classifier);
+    }
+
+    @Bean
+    ConversationService conversationService(ConversationStore store, AgentOrchestrator orchestrator) {
+        return new ConversationService(store, orchestrator);
     }
 }

@@ -21,13 +21,17 @@ import vn.fitora.core.AgentOrchestrator;
 import vn.fitora.core.AgentRequest;
 import vn.fitora.core.AgentResponse;
 import vn.fitora.core.AgentResponseType;
+import vn.fitora.core.ConversationService;
+import vn.fitora.core.ConversationStore;
+import vn.fitora.core.Message;
+import vn.fitora.core.MessageRole;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = ChatController.class)
-@Import({ SecurityConfiguration.class, ApiExceptionHandler.class, ChatControllerTest.TestAgents.class })
+@Import({ SecurityConfiguration.class, ApiExceptionHandler.class, ChatExceptionHandler.class, ChatControllerTest.TestAgents.class })
 @TestPropertySource(properties = "fitora.security.dev-user-header=true")
 class ChatControllerTest {
     private static final String USER_ID = "11111111-1111-1111-1111-111111111111";
@@ -94,6 +98,17 @@ class ChatControllerTest {
 
     @TestConfiguration
     static class TestAgents {
+        @Bean
+        ConversationService conversationService(AgentOrchestrator orchestrator) {
+            ConversationStore store = new ConversationStore() {
+                public void verifyAccess(UUID user, UUID session) { }
+                public List<Message> begin(UUID user, UUID session, boolean create, String text, int limit) {
+                    return List.of(new Message(MessageRole.USER, text, null));
+                }
+                public void appendAssistant(UUID user, UUID session, String text) { }
+            };
+            return new ConversationService(store, orchestrator);
+        }
         @Bean
         AgentOrchestrator agentOrchestrator() {
             return new AgentOrchestrator(List.of(new Agent() {
