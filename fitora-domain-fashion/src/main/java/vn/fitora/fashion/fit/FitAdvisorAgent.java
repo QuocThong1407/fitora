@@ -57,7 +57,7 @@ public class FitAdvisorAgent implements Agent {
         try {
             return advise(request);
         } catch (RuntimeException e) {
-            return text(FALLBACK);
+            return new AgentResponse(FALLBACK, AgentResponseType.TEXT, Map.of(), Map.of("error", "upstream_failure"));
         }
     }
 

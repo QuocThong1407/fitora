@@ -9,10 +9,35 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import vn.fitora.bootstrap.api.ApiProblemResponses;
 import vn.fitora.bootstrap.error.ApiError;
 import vn.fitora.core.ConversationException;
+import vn.fitora.core.RunFailedException;
+import vn.fitora.core.DuplicateRunRequestException;
 
 @RestControllerAdvice(assignableTypes = ChatController.class)
 public class ChatExceptionHandler {
     private static final System.Logger LOG = System.getLogger(ChatExceptionHandler.class.getName());
+
+    @ExceptionHandler(DuplicateRunRequestException.class)
+    ResponseEntity<ProblemDetail> duplicate(DuplicateRunRequestException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                ex.sameRequest() ? "Request already accepted; inspect its run." : "Request identifier is already used for different input.");
+        problem.setProperty("code", ex.sameRequest() ? "REQUEST_ALREADY_ACCEPTED" : "REQUEST_ID_CONFLICT");
+        if (ex.sameRequest()) {
+            problem.setProperty("runId", ex.match().run().id());
+            problem.setProperty("sessionId", ex.match().run().conversationId());
+            problem.setProperty("runStatus", ex.match().run().status());
+        }
+        return ResponseEntity.status(HttpStatus.CONFLICT).contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON).body(problem);
+    }
+
+    @ExceptionHandler(RunFailedException.class)
+    ResponseEntity<ProblemDetail> runFailure(RunFailedException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, "Run failed; please try again later.");
+        problem.setProperty("code", "RUN_FAILED");
+        problem.setProperty("runId", ex.runId());
+        problem.setProperty("sessionId", ex.conversationId());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON).body(problem);
+    }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ApiError> unreadable(HttpMessageNotReadableException ex) {

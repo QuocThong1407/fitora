@@ -23,10 +23,10 @@ public class ChatController {
     @PostMapping
     public ChatResponse chat(Authentication authentication, @Valid @RequestBody ChatRequest body) {
         UUID userId = UUID.fromString(authentication.getName());
-        ConversationService.Result result = conversations.chat(userId, body.sessionId(), body.message());
+        ConversationService.Result result = conversations.chat(userId, body.sessionId(), body.message(), body.requestId());
         UUID sessionId = result.sessionId();
         AgentResponse response = result.response();
         String agent = String.valueOf(response.metadata().getOrDefault("agent", "unknown"));
-        return new ChatResponse(sessionId, agent, response.text(), response.data());
+        return new ChatResponse(sessionId, result.runId(), agent, response.text(), response.data());
     }
 }

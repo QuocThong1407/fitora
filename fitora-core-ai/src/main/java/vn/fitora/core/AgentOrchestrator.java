@@ -33,7 +33,7 @@ public class AgentOrchestrator {
             intent = classifier.classify(request, Set.copyOf(agentsByIntent.keySet()));
         } catch (RuntimeException e) {
             return new AgentResponse("Xin lỗi, hiện mình chưa thể xử lý yêu cầu. Bạn hãy thử lại sau.",
-                    AgentResponseType.TEXT, Map.of(), Map.of("agent", "router"));
+                    AgentResponseType.TEXT, Map.of(), Map.of("agent", "router", "error", "classifier_failure"));
         }
         Agent agent = intent == null ? null : agentsByIntent.get(intent);
         if (agent == null) {

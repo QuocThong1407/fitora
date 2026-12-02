@@ -48,6 +48,7 @@ class ChatControllerTest {
                 .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"hi\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sessionId").isNotEmpty())
+                .andExpect(jsonPath("$.runId").isNotEmpty())
                 .andExpect(jsonPath("$.agent").value("test-agent"))
                 .andExpect(jsonPath("$.reply").value("echo:hi"));
     }
@@ -110,7 +111,21 @@ class ChatControllerTest {
                 }
                 public void appendAssistant(UUID user, UUID session, String text) { }
             };
-            return new ConversationService(store, orchestrator);
+            var runs = new vn.fitora.core.RunStore() {
+                public List<Message> begin(UUID u, UUID c, UUID r, boolean create, String m, int l) { return store.begin(u, c, create, m, l); }
+                public List<Message> begin(UUID u, UUID c, UUID r, boolean create, String m, int l, UUID requestId, String hash) { return begin(u,c,r,create,m,l); }
+                public void complete(UUID u, UUID c, UUID r, String a, String m) { store.appendAssistant(u, c, m); }
+                public void fail(UUID u, UUID c, UUID r, String a, String e) { }
+                public java.util.Optional<Run> find(UUID u, UUID r) { return java.util.Optional.empty(); }
+                public java.util.Optional<RequestMatch> findRequest(UUID u, UUID r) { return java.util.Optional.empty(); }
+                public int interruptRunning() { return 0; }
+            };
+            var observer = new vn.fitora.core.RunObserver() {
+                public void started(UUID r, UUID c) { }
+                public void finished(UUID r, UUID c, String outcome, String a, String e, long n) { }
+                public void busy() { }
+            };
+            return new ConversationService(store, runs, orchestrator, observer);
         }
         @Bean
         AgentOrchestrator agentOrchestrator() {

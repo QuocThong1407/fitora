@@ -14,6 +14,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ConversationServiceTest {
+    @Test void observationFailureDoesNotChangeChatResult() {
+        ConversationStore store = new ConversationStore() {
+            public void verifyAccess(UUID user, UUID session) { }
+            public List<Message> begin(UUID user, UUID session, boolean create, String text, int limit) {
+                return List.of(new Message(MessageRole.USER, text, null));
+            }
+            public void appendAssistant(UUID user, UUID session, String text) { }
+        };
+        Agent agent = new Agent() {
+            public String name() { return "test"; }
+            public Set<String> supportedIntents() { return Set.of("test"); }
+            public AgentResponse handle(AgentRequest r) { return new AgentResponse("ok", AgentResponseType.TEXT, Map.of(), Map.of()); }
+        };
+        RunObserver broken = new RunObserver() {
+            public void started(UUID r, UUID c) { throw new IllegalStateException("metrics failure"); }
+            public void finished(UUID r, UUID c, String outcome, String a, String e, long n) { throw new IllegalStateException("metrics failure"); }
+            public void busy() { throw new IllegalStateException("metrics failure"); }
+        };
+        var service = new ConversationService(store, RunTestSupport.runs(store),
+                new AgentOrchestrator(List.of(agent), (r, i) -> "test"), broken);
+        assertThat(service.chat(UUID.randomUUID(), null, "hello").response().text()).isEqualTo("ok");
+    }
     @Test void savesBothMessagesAndIncludesHistoryOnFollowUp() {
         UUID owner = UUID.randomUUID();
         List<Message> stored = new ArrayList<>();
@@ -36,7 +58,7 @@ class ConversationServiceTest {
                 return new AgentResponse("reply", AgentResponseType.TEXT, Map.of(), Map.of());
             }
         };
-        var service = new ConversationService(store, new AgentOrchestrator(List.of(agent), (r, i) -> "test"));
+        var service = new ConversationService(store, RunTestSupport.runs(store), new AgentOrchestrator(List.of(agent), (r, i) -> "test"), RunTestSupport.observer());
         var first = service.chat(owner, null, "first");
         service.chat(owner, first.sessionId(), "second");
         assertThat(stored).extracting(Message::content).containsExactly("first", "reply", "second", "reply");
@@ -54,7 +76,7 @@ class ConversationServiceTest {
             public Set<String> supportedIntents() { return Set.of("a"); }
             public AgentResponse handle(AgentRequest r) { throw new AssertionError(); }
         }), (r, i) -> { throw new AssertionError(); });
-        var service = new ConversationService(store, orchestrator);
+        var service = new ConversationService(store, RunTestSupport.runs(store), orchestrator, RunTestSupport.observer());
         assertThatThrownBy(() -> service.chat(UUID.randomUUID(), UUID.randomUUID(), "hello"))
                 .isInstanceOf(ConversationException.class);
     }
@@ -82,7 +104,7 @@ class ConversationServiceTest {
                 return new AgentResponse("ok", AgentResponseType.TEXT, Map.of(), Map.of());
             }
         };
-        var service = new ConversationService(store, new AgentOrchestrator(List.of(agent), (r, i) -> "test"));
+        var service = new ConversationService(store, RunTestSupport.runs(store), new AgentOrchestrator(List.of(agent), (r, i) -> "test"), RunTestSupport.observer());
         try (var executor = Executors.newSingleThreadExecutor()) {
             var first = executor.submit(() -> service.chat(user, session, "first"));
             assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();

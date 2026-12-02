@@ -12,6 +12,60 @@ tags:
   - name: Catalog
     description: Public fashion catalog
 paths:
+  /api/runs/by-request/{requestId}:
+    get:
+      tags: [Chat]
+      operationId: getRunByRequest
+      summary: Find an owned run using the client request ID
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The current state of the associated run.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, conversationId, status, agent, errorCode, startedAt, finishedAt]
+                properties:
+                  id: { type: string, format: uuid }
+                  conversationId: { type: string, format: uuid }
+                  status: { type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED] }
+                  agent: { type: [string, 'null'] }
+                  errorCode: { type: [string, 'null'] }
+                  startedAt: { type: string, format: date-time }
+                  finishedAt: { type: [string, 'null'], format: date-time }
+        '400': { description: Invalid request identifier. }
+        '401': { description: Authentication required. }
+        '404': { description: Request identifier not found for this user. }
+  /api/runs/{id}:
+    get:
+      tags: [Chat]
+      operationId: getRun
+      summary: Read a run owned by the authenticated user
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Current run state.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, conversationId, status, agent, errorCode, startedAt, finishedAt]
+                properties:
+                  id: { type: string, format: uuid }
+                  conversationId: { type: string, format: uuid }
+                  status: { type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED] }
+                  agent: { type: [string, 'null'] }
+                  errorCode: { type: [string, 'null'] }
+                  startedAt: { type: string, format: date-time }
+                  finishedAt: { type: [string, 'null'], format: date-time }
+        '400': { description: Invalid run identifier. }
+        '401': { description: Authentication required. }
+        '404': { description: Run not found or not owned by the caller. }
   /api/conversations:
     get:
       tags: [Chat]
@@ -290,6 +344,11 @@ paths:
         agent execution and assistant text after it; context is limited to the latest 20
         messages and 16000 characters. Cross-user and unknown conversations return the same 404 response.
         This synchronous prototype does not yet implement the accepted streaming contract.
+        To recover from a lost response, send a client-generated requestId UUID. Reuse of the same
+        ID by the same user never creates a second run; identical retries return 409 with the
+        existing run ID once accepted, while different input returns REQUEST_ID_CONFLICT.
+        A concurrent retry to a busy conversation may receive CONVERSATION_BUSY before the
+        request key is committed; clients may look up the key again.
       requestBody:
         required: true
         content:
@@ -300,6 +359,7 @@ paths:
               properties:
                 sessionId: { type: [string, 'null'], format: uuid }
                 message: { type: string, minLength: 1, maxLength: 4000 }
+                requestId: { type: [string, 'null'], format: uuid }
       responses:
         '200':
           description: Agent reply saved successfully.
@@ -307,9 +367,10 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [sessionId, agent, reply, data]
+                required: [sessionId, runId, agent, reply, data]
                 properties:
                   sessionId: { type: string, format: uuid }
+                  runId: { type: string, format: uuid }
                   agent: { type: string }
                   reply: { type: string }
                   data: { type: object, additionalProperties: true }
@@ -345,7 +406,7 @@ paths:
                       status: { const: 404 }
                       code: { const: CONVERSATION_NOT_FOUND }
         '409':
-          description: Conversation already has an active turn on this instance.
+          description: Conversation busy, request already accepted, or request ID reused for different input.
           content:
             application/problem+json:
               schema:
@@ -353,7 +414,10 @@ paths:
                   - $ref: '#/components/schemas/Problem'
                   - properties:
                       status: { const: 409 }
-                      code: { const: CONVERSATION_BUSY }
+                      code: { enum: [CONVERSATION_BUSY, REQUEST_ALREADY_ACCEPTED, REQUEST_ID_CONFLICT] }
+                      runId: { type: string, format: uuid }
+                      sessionId: { type: string, format: uuid }
+                      runStatus: { type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED] }
         '500':
           description: An unexpected processing or persistence error occurred.
           content:
@@ -364,6 +428,20 @@ paths:
                   - properties:
                       status: { const: 500 }
                       code: { const: INTERNAL_ERROR }
+        '503':
+          description: Agent processing failed after the run was recorded.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - type: object
+                    required: [runId, sessionId]
+                    properties:
+                      status: { const: 503 }
+                      code: { const: RUN_FAILED }
+                      runId: { type: string, format: uuid }
+                      sessionId: { type: string, format: uuid }
   /api/catalog/products:
     get:
       tags: [Catalog]

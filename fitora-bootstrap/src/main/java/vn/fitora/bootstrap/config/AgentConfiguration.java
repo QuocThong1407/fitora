@@ -13,6 +13,8 @@ import vn.fitora.core.LlmClient;
 import vn.fitora.core.IntentClassifier;
 import vn.fitora.core.ConversationService;
 import vn.fitora.core.ConversationStore;
+import vn.fitora.core.RunStore;
+import vn.fitora.core.RunObserver;
 import vn.fitora.fashion.StubAgent;
 import vn.fitora.fashion.FashionIntentClassifier;
 import vn.fitora.fashion.MockFashionIntentClassifier;
@@ -62,7 +64,7 @@ class AgentConfiguration {
     }
 
     @Bean
-    ConversationService conversationService(ConversationStore store, AgentOrchestrator orchestrator) {
-        return new ConversationService(store, orchestrator);
+    ConversationService conversationService(ConversationStore store, RunStore runs, AgentOrchestrator orchestrator, RunObserver observer) {
+        return new ConversationService(store, runs, orchestrator, observer);
     }
 }
