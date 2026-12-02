@@ -12,6 +12,66 @@ tags:
   - name: Catalog
     description: Public fashion catalog
 paths:
+  /api/conversations:
+    get:
+      tags: [Chat]
+      operationId: listConversations
+      summary: List the current user's conversations by most recent activity
+      description: Live ordering may change between pages; clients should deduplicate IDs.
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: cursor, in: query, schema: { type: string, maxLength: 256 } }
+      responses:
+        '200':
+          description: Conversation page, not cacheable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConversationPage' }
+        '400':
+          description: Invalid pagination parameter.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401': { description: Authentication required. }
+        '500':
+          description: History temporarily unavailable.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /api/conversations/{conversationId}/messages:
+    get:
+      tags: [Chat]
+      operationId: listConversationMessages
+      summary: Read the latest messages in an owned conversation
+      description: Pages contain user and assistant text, in chronological order. The cursor loads older messages.
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: conversationId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: cursor, in: query, schema: { type: string, maxLength: 256 } }
+      responses:
+        '200':
+          description: Message page, not cacheable.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HistoryMessagePage' }
+        '400':
+          description: Invalid ID or pagination parameter.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401': { description: Authentication required. }
+        '404':
+          description: Conversation does not exist or is not owned by the caller.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '500':
+          description: History temporarily unavailable.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
   /api/auth/register:
     post:
       tags: [Authentication]
@@ -415,6 +475,39 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    ConversationPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ConversationSummary' }
+        nextCursor: { type: [string, 'null'] }
+    ConversationSummary:
+      type: object
+      required: [id, title, createdAt, lastMessageAt, lastMessagePreview]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        lastMessageAt: { type: [string, 'null'], format: date-time }
+        lastMessagePreview: { type: [string, 'null'], maxLength: 160 }
+    HistoryMessagePage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/HistoryMessage' }
+        nextCursor: { type: [string, 'null'] }
+    HistoryMessage:
+      type: object
+      required: [id, role, content, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        role: { type: string, enum: [USER, ASSISTANT] }
+        content: { type: string }
+        createdAt: { type: string, format: date-time }
     ApiError:
       type: object
       required: [code, message]
