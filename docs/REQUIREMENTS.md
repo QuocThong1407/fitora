@@ -1,6 +1,6 @@
 # FITORA Requirements
 
-Status: Proposed baseline for the Project 2 MVP. The requirements describe planned behavior. Items under Open Decisions still need agreement before the affected behavior is implemented.
+Status: MVP requirements and a proposed performance baseline. Confirmed decisions are identified in the [decision register](DECISIONS.md); other design choices and numeric targets remain open or proposed as marked. Requirements describe intended behavior, not proof of implementation; see [project status](../PROJECT_STATUS.md) for current evidence.
 
 An **agent run** is one execution of an agent for an admitted request. A **conversation** is the record that connects related turns. The outcomes in this document describe behavior visible to callers or maintainers. The API design will define their representation.
 
@@ -52,6 +52,19 @@ The first slice lets an unauthenticated shopper browse seeded products and filte
 | NFR-05 | Preserve module boundaries as the platform evolves. | Run architecture checks and demonstrate agent and tool extension and provider replacement through the existing contracts. The relevant evidence is defined by FR-07 and FR-09. | OBJ-01, OBJ-02, OBJ-07 |
 | NFR-06 | Make the demonstration deployable and verifiable in a documented environment. | Start the backend and PostgreSQL on an Ubuntu VM or equivalent Docker environment from the deployment instructions. Apply migrations, check health, and exercise the protected Stylist workflow. | OBJ-03, OBJ-04 |
 
+### Cross-cutting observability and safety
+
+NFR-03 and NFR-04 apply as each runtime capability is implemented, not only during final load testing. Requirements describe outcomes; instrumentation mechanisms and collection infrastructure remain design choices.
+
+- Correlate admitted runs with their outcomes and sanitized diagnostic events. Record the selected agent when known and relevant provider/tool timing and outcomes when those capabilities are implemented. Distinguish technical failure from a valid clarification or empty result; an HTTP success status alone must not be treated as proof of a successful run.
+- Make admitted, rejected (including busy and overload), completed, failed, timed-out and in-flight counts distinguishable. Measure run and dependency latency. For streaming, report time to first event, first response content and terminal event separately.
+- Do not expose credentials, tokens, raw conversation content, measurements or raw provider payloads through diagnostic logs or client errors. Avoid high-cardinality identifiers such as user, conversation and run IDs as metric labels. Protect management and metrics endpoints.
+- Verify representative outcomes and redaction in tests, and record deployment configuration, workload and provider mode with benchmark results. Metric names, storage, retention, sampling, dashboards and alert thresholds are not yet selected.
+
+### Confirmed current product slices
+
+The owner selected public read-only catalog search, JWT access and rotating refresh sessions for the initial authentication slice, partial measurement updates, and authenticated text-only conversation history. Their detailed behavior and limitations are documented in the [decision register](DECISIONS.md) and the linked feature documents. These selections do not imply the complete agent runtime is implemented.
+
 ### Proposed Performance Baseline
 
 These are initial targets for discussion and calibration. The MVP evaluation uses one backend instance. Confirm the reference host resources and thresholds before treating a benchmark as acceptance evidence. Record any revisions before the acceptance run.
@@ -96,5 +109,8 @@ The functional tables specify acceptance criteria for individual requirements. U
 
 - Define any additional Stylist search criteria and which missing details require a follow-up. The first catalog slice uses optional type and inclusive maximum price filters.
 - Define the stream framing, event schema, and client disconnect behavior. The confirmed admission policy rejects overlapping turns in the same conversation as busy.
-- Select the live provider and model, the authentication mechanism, the API contract, and the configured execution limits in the relevant design and requirements documents.
+- Confirm the live provider/model for the demonstration, its required capabilities and quota/budget. Gemini has a prototype adapter but has not been verified live. JWT was selected and implemented for the initial authentication slice; later security enhancements remain open.
+- Define the run states and outcome taxonomy, how an interrupted run is recovered, any read API for run results, exact admission/deadline/retry limits, and safe behavior when a client retries a request whose outcome is unknown.
+- Define telemetry fields, metric labels and measurements, retention/access, alert thresholds and collection/deployment tooling without exposing sensitive data.
+- Agree the catalog-tool contract with the Fashion developer, including filter, availability, empty-result and failure behavior, before integrating the tool.
 - Confirm or revise the proposed performance baseline and record the live-provider benchmark workload and budget. Document queueing separately if asynchronous execution enters scope.
