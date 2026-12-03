@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.annotation.Order;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import java.time.Duration;
 import vn.fitora.core.Agent;
@@ -26,6 +27,7 @@ import vn.fitora.fashion.fit.MeasurementProvider;
 import vn.fitora.fashion.fit.SizeChartProvider;
 import vn.fitora.fashion.stylist.FashionStylistAgent;
 import vn.fitora.fashion.stylist.StylistProfileProvider;
+import vn.fitora.fashion.visual.VisualSearchAgent;
 
 @Configuration(proxyBeanMethods = false)
 class AgentConfiguration {
@@ -49,6 +51,12 @@ class AgentConfiguration {
     }
 
     @Bean
+    @Order(4)
+    Agent visualSearchAgent(@Qualifier("visualProductRetriever") ProductRetriever visualRetriever) {
+        return new VisualSearchAgent(visualRetriever);
+    }
+
+    @Bean
     @ConditionalOnProperty(name = "fitora.llm.provider", havingValue = "mock", matchIfMissing = true)
     IntentClassifier mockIntentClassifier() {
         return new MockFashionIntentClassifier();
@@ -66,7 +74,8 @@ class AgentConfiguration {
     }
 
     @Bean
-    ConversationService conversationService(ConversationStore store, RunStore runs, AgentOrchestrator orchestrator, RunObserver observer,
+    ConversationService conversationService(ConversationStore store, RunStore runs, AgentOrchestrator orchestrator,
+            RunObserver observer,
             @Value("${fitora.run.timeout:60s}") Duration timeout,
             @Value("${fitora.run.capacity:10}") int capacity) {
         return new ConversationService(store, runs, orchestrator, observer, timeout, capacity);

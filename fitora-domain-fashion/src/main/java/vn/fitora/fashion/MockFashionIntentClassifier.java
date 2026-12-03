@@ -1,3 +1,4 @@
+// fitora-domain-fashion/src/main/java/vn/fitora/fashion/MockFashionIntentClassifier.java
 package vn.fitora.fashion;
 
 import java.text.Normalizer;
@@ -11,19 +12,25 @@ import vn.fitora.core.MessageRole;
 
 /** Limited keyword classifier for deterministic local demonstrations only. */
 public final class MockFashionIntentClassifier implements IntentClassifier {
+    private static final String VISUAL_SEARCH = "visual_search";
     private static final Pattern SIZE = Pattern.compile("\\b(size|kich co|so do|vong eo|vong nguc|vua nguoi)\\b");
     private static final Pattern STYLE = Pattern.compile("\\b(phoi do|trang phuc|goi y|outfit|phong cach)\\b");
 
     @Override
     public String classify(AgentRequest request, Set<String> registeredIntents) {
+        if (!request.attachments().isEmpty() && registeredIntents.contains(VISUAL_SEARCH)) {
+            return VISUAL_SEARCH;
+        }
         String intent = classifyText(request.message());
         if (intent.equals("unknown")) {
             var history = request.context().messages();
             for (int i = history.size() - 1; i >= 0; i--) {
                 Message item = history.get(i);
-                if (item.role() != MessageRole.USER || item.content().equals(request.message())) continue;
+                if (item.role() != MessageRole.USER || item.content().equals(request.message()))
+                    continue;
                 intent = classifyText(item.content());
-                if (!intent.equals("unknown")) break;
+                if (!intent.equals("unknown"))
+                    break;
             }
         }
         return registeredIntents.contains(intent) ? intent : "unknown";

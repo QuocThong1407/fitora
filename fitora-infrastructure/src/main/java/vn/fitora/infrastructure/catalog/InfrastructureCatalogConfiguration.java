@@ -3,6 +3,7 @@ package vn.fitora.infrastructure.catalog;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import tools.jackson.databind.json.JsonMapper;
 import vn.fitora.fashion.catalog.ProductRetriever;
@@ -16,8 +17,14 @@ import vn.fitora.infrastructure.fit.JdbcSizeChartProvider;
 @Configuration(proxyBeanMethods = false)
 class InfrastructureCatalogConfiguration {
     @Bean
+    @Primary
     ProductRetriever productRetriever(JdbcTemplate jdbc) {
         return new JdbcProductRetriever(jdbc);
+    }
+
+    @Bean
+    ProductRetriever visualProductRetriever(JdbcTemplate jdbc) {
+        return new JdbcProductRetriever(jdbc, JdbcProductRetriever.MULTIMODAL_TABLE);
     }
 
     @Bean

@@ -115,6 +115,41 @@ class JdbcProductRetrieverIT {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void multimodalTableIsSearchedIndependently() {
+        JdbcTemplate jdbc = new JdbcTemplate(new DriverManagerDataSource(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
+        UUID id = jdbc.queryForObject(
+                "SELECT id FROM fashion.products WHERE name = 'Áo khoác bomber'", UUID.class);
+        jdbc.update("INSERT INTO fashion.product_embeddings_mm (product_id, embedding) VALUES (?, ?::public.vector)",
+                id, vectorLiteral(vec(5)));
+
+        var mm = new JdbcProductRetriever(jdbc, JdbcProductRetriever.MULTIMODAL_TABLE);
+
+        assertThat(mm.search(vec(5), ProductFilter.none(), 10))
+                .extracting(RetrievedProduct::name).containsExactly("Áo khoác bomber");
+        // bảng text không bị ảnh hưởng
+        assertThat(retriever.search(vec(5), ProductFilter.none(), 10)).hasSize(3);
+    }
+
+    @Test
+    void rejectsUnknownEmbeddingTable() {
+        JdbcTemplate jdbc = new JdbcTemplate(new DriverManagerDataSource(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
+        assertThatThrownBy(() -> new JdbcProductRetriever(jdbc, "products; DROP TABLE x"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private static String vectorLiteral(float[] v) {
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < v.length; i++) {
+            if (i > 0)
+                sb.append(',');
+            sb.append(v[i]);
+        }
+        return sb.append(']').toString();
+    }
+
     private static float[] vec(int... hot) {
         float[] v = new float[EmbeddingClient.DIMENSIONS];
         for (int i : hot) {

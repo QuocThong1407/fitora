@@ -26,4 +26,12 @@ class GeminiAiConfiguration {
             @Value("${fitora.llm.gemini.embedding-model}") String embeddingModel) {
         return new GeminiEmbeddingClient(GeminiHttp.create(baseUrl, apiKey), embeddingModel);
     }
+
+    @Bean
+    ImageEmbedder imageEmbedder(
+            @Value("${fitora.llm.gemini.api-key:}") String apiKey,
+            @Value("${fitora.llm.gemini.base-url}") String baseUrl,
+            @Value("${fitora.llm.gemini.multimodal-model:gemini-embedding-2}") String model) {
+        return new GeminiImageEmbeddingClient(GeminiHttp.create(baseUrl, apiKey), model);
+    }
 }

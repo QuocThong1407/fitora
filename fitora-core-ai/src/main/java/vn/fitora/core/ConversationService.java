@@ -20,7 +20,10 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntSupplier;
 
-/** Synchronous conversation slice. Active turns are coordinated within one instance. */
+/**
+ * Synchronous conversation slice. Active turns are coordinated within one
+ * instance.
+ */
 public final class ConversationService {
     private static final System.Logger LOG = System.getLogger(ConversationService.class.getName());
     private static final int CONTEXT_MESSAGES = 20;
@@ -37,22 +40,27 @@ public final class ConversationService {
     private final IntSupplier lingeringMetric;
     private final ConcurrentMap<UUID, Object> active = new ConcurrentHashMap<>();
 
-    public ConversationService(ConversationStore store, RunStore runs, AgentOrchestrator orchestrator, RunObserver observer) {
+    public ConversationService(ConversationStore store, RunStore runs, AgentOrchestrator orchestrator,
+            RunObserver observer) {
         this(store, runs, orchestrator, observer, Duration.ofSeconds(60));
     }
 
-    public ConversationService(ConversationStore store, RunStore runs, AgentOrchestrator orchestrator, RunObserver observer, Duration runTimeout) {
+    public ConversationService(ConversationStore store, RunStore runs, AgentOrchestrator orchestrator,
+            RunObserver observer, Duration runTimeout) {
         this(store, runs, orchestrator, observer, runTimeout, 10);
     }
 
-    public ConversationService(ConversationStore store, RunStore runs, AgentOrchestrator orchestrator, RunObserver observer, Duration runTimeout, int capacity) {
+    public ConversationService(ConversationStore store, RunStore runs, AgentOrchestrator orchestrator,
+            RunObserver observer, Duration runTimeout, int capacity) {
         this.store = Objects.requireNonNull(store);
         this.runs = Objects.requireNonNull(runs);
         this.orchestrator = Objects.requireNonNull(orchestrator);
         this.observer = Objects.requireNonNull(observer);
         this.runTimeout = Objects.requireNonNull(runTimeout);
-        if (runTimeout.isNegative() || runTimeout.isZero()) throw new IllegalArgumentException("Run timeout must be positive");
-        if (capacity < 1) throw new IllegalArgumentException("Run capacity must be positive");
+        if (runTimeout.isNegative() || runTimeout.isZero())
+            throw new IllegalArgumentException("Run timeout must be positive");
+        if (capacity < 1)
+            throw new IllegalArgumentException("Run capacity must be positive");
         this.capacity = capacity;
         this.permits = new Semaphore(capacity);
         this.occupiedMetric = () -> this.capacity - permits.availablePermits();
@@ -65,15 +73,30 @@ public final class ConversationService {
     }
 
     public Result chat(UUID userId, UUID requestedSessionId, String message, UUID requestId) {
+        return chat(userId, requestedSessionId, message, requestId, null, null);
+    }
+
+    /**
+     * attachments: image vectors (nullable). attachmentDigest: hash of the original
+     * image bytes (nullable),
+     * used only so that the same requestId with a different image is not treated as
+     * a retry.
+     */
+    public Result chat(UUID userId, UUID requestedSessionId, String message, UUID requestId,
+            List<float[]> attachments, String attachmentDigest) {
         Objects.requireNonNull(userId);
         Objects.requireNonNull(message);
+        List<float[]> images = attachments == null ? List.of() : List.copyOf(attachments);
         boolean create = requestedSessionId == null;
         UUID sessionId = create ? UUID.randomUUID() : requestedSessionId;
-        if (!create) store.verifyAccess(userId, sessionId);
-        String requestHash = requestId == null ? null : requestHash(requestedSessionId, message);
+        if (!create)
+            store.verifyAccess(userId, sessionId);
+        String requestHash = requestId == null ? null : requestHash(requestedSessionId, message, attachmentDigest);
         if (requestId != null) {
             var existing = runs.findRequest(userId, requestId);
-            if (existing.isPresent()) throw new DuplicateRunRequestException(existing.get(), existing.get().requestHash().equals(requestHash));
+            if (existing.isPresent())
+                throw new DuplicateRunRequestException(existing.get(),
+                        existing.get().requestHash().equals(requestHash));
         }
         Lease token = new Lease(sessionId);
         if (active.putIfAbsent(sessionId, token) != null) {
@@ -89,7 +112,8 @@ public final class ConversationService {
             UUID runId = UUID.randomUUID();
             List<Message> context;
             try {
-                context = boundContext(runs.begin(userId, sessionId, runId, create, message, CONTEXT_MESSAGES, requestId, requestHash));
+                context = boundContext(runs.begin(userId, sessionId, runId, create, message, CONTEXT_MESSAGES,
+                        requestId, requestHash));
             } catch (RequestKeyConflict conflict) {
                 var existing = runs.findRequest(userId, requestId).orElseThrow(() -> conflict);
                 throw new DuplicateRunRequestException(existing, existing.requestHash().equals(requestHash));
@@ -104,10 +128,15 @@ public final class ConversationService {
                 AgentResponse response;
                 try {
                     AgentRequest request = new AgentRequest(userId, sessionId, message,
-                            new ConversationContext(sessionId, userId, context), List.of(), deadline);
+                            new ConversationContext(sessionId, userId, context), images, deadline);
                     FutureTask<AgentResponse> task = new FutureTask<>(() -> orchestrator.handle(request)) {
-                        @Override public void run() {
-                            try { super.run(); } finally { token.workerFinished(); }
+                        @Override
+                        public void run() {
+                            try {
+                                super.run();
+                            } finally {
+                                token.workerFinished();
+                            }
                         }
                     };
                     token.workerStarted();
@@ -119,7 +148,8 @@ public final class ConversationService {
                     }
                     try {
                         response = task.get(deadline.remaining().toNanos(), TimeUnit.NANOSECONDS);
-                        if (deadline.expired()) throw new TimeoutException();
+                        if (deadline.expired())
+                            throw new TimeoutException();
                     } catch (TimeoutException ex) {
                         task.cancel(true);
                         throw new RunDeadlineExceededException();
@@ -128,7 +158,8 @@ public final class ConversationService {
                         Thread.currentThread().interrupt();
                         throw new IllegalStateException("Run interrupted", ex);
                     } catch (ExecutionException ex) {
-                        if (ex.getCause() instanceof RuntimeException cause) throw cause;
+                        if (ex.getCause() instanceof RuntimeException cause)
+                            throw cause;
                         throw new IllegalStateException("Agent execution failed", ex.getCause());
                     }
                 } catch (RunDeadlineExceededException ex) {
@@ -185,31 +216,60 @@ public final class ConversationService {
         private boolean workerDone = true;
         private boolean permitHeld;
         private boolean lingeringWorker;
-        private Lease(UUID session) { this.session = session; }
-        synchronized void acquired() { permitHeld = true; }
-        synchronized void workerStarted() { workerDone = false; }
+
+        private Lease(UUID session) {
+            this.session = session;
+        }
+
+        synchronized void acquired() {
+            permitHeld = true;
+        }
+
+        synchronized void workerStarted() {
+            workerDone = false;
+        }
+
         synchronized void workerFinished() {
             workerDone = true;
-            if (lingeringWorker) { lingering.decrementAndGet(); lingeringWorker = false; }
+            if (lingeringWorker) {
+                lingering.decrementAndGet();
+                lingeringWorker = false;
+            }
             release();
         }
+
         synchronized void timedOut() {
-            if (!workerDone && !lingeringWorker) { lingeringWorker = true; lingering.incrementAndGet(); }
+            if (!workerDone && !lingeringWorker) {
+                lingeringWorker = true;
+                lingering.incrementAndGet();
+            }
         }
-        synchronized void ownerFinished() { ownerDone = true; release(); }
+
+        synchronized void ownerFinished() {
+            ownerDone = true;
+            release();
+        }
+
         private void release() {
             if (ownerDone && workerDone) {
-                if (permitHeld) { permitHeld = false; permits.release(); }
+                if (permitHeld) {
+                    permitHeld = false;
+                    permits.release();
+                }
                 active.remove(session, this);
             }
         }
     }
 
-    private static String requestHash(UUID session, String message) {
+    private static String requestHash(UUID session, String message, String attachmentDigest) {
         try {
-            String payload = (session == null ? "" : session.toString()) + "\n" + message;
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(payload.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException ex) { throw new IllegalStateException(ex); }
+            String payload = (session == null ? "" : session.toString()) + "\n" + message
+                    + (attachmentDigest == null ? "" : "\n" + attachmentDigest);
+            return HexFormat.of()
+                    .formatHex(MessageDigest.getInstance("SHA-256").digest(payload.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException(ex);
+        }
     }
 
     private static void observe(Runnable observation) {
@@ -225,7 +285,8 @@ public final class ConversationService {
         int remaining = CONTEXT_CHARACTERS;
         for (int i = messages.size() - 1; i >= 0; i--) {
             Message message = messages.get(i);
-            if (message.content().length() > remaining) break;
+            if (message.content().length() > remaining)
+                break;
             result.add(message);
             remaining -= message.content().length();
         }
@@ -233,5 +294,6 @@ public final class ConversationService {
         return List.copyOf(result);
     }
 
-    public record Result(UUID sessionId, UUID runId, AgentResponse response) { }
+    public record Result(UUID sessionId, UUID runId, AgentResponse response) {
+    }
 }
