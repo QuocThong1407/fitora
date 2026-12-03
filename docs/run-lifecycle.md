@@ -22,4 +22,8 @@ Run và tin user được tạo trong một transaction; khi thành công, trạ
 
 Log dùng `runId`, `conversationId`, trạng thái và thời gian, không ghi nội dung tin nhắn hay token. Metrics nội bộ gồm số run bắt đầu, kết thúc theo trạng thái, đang hoạt động, thời gian và số request bị từ chối do bận. Metrics trong bộ nhớ có thể mất khi restart; hiện chưa expose endpoint metrics, chưa có Prometheus/Grafana. Cần thiết kế cách truy cập an toàn và bộ thu thập trước khi dùng cho giám sát dài hạn.
 
-Đây là lát cắt chat đồng bộ; chưa có agentic loop dùng chung, streaming, admission toàn instance hay deadline tổng thể. Gemini adapter hiện vẫn có retry tối đa năm lần với 429/503, thời gian chờ tối đa 150 giây cộng thời gian request; cần điều hòa retry với deadline ở bước tiếp theo.
+Đây là lát cắt chat đồng bộ; chưa có agentic loop dùng chung, streaming hay admission toàn instance.
+
+## Deadline và retry
+
+Run dùng `FITORA_RUN_TIMEOUT` có thể cấu hình, mặc định `60s`. Khi hết hạn, hệ thống ghi `TIMED_OUT` và trả HTTP 504 cùng mã run và hội thoại nếu ghi thành công. Hội thoại tiếp tục báo bận cho đến khi tác vụ bị ngắt thực sự dừng. Deadline không bảo đảm provider hoặc truy vấn database dừng ngay lập tức. Xem [thiết kế deadline và retry](thiet-ke-deadline-retry.md).
