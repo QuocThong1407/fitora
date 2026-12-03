@@ -67,7 +67,8 @@ class AgentConfiguration {
 
     @Bean
     ConversationService conversationService(ConversationStore store, RunStore runs, AgentOrchestrator orchestrator, RunObserver observer,
-            @Value("${fitora.run.timeout:60s}") Duration timeout) {
-        return new ConversationService(store, runs, orchestrator, observer, timeout);
+            @Value("${fitora.run.timeout:60s}") Duration timeout,
+            @Value("${fitora.run.capacity:10}") int capacity) {
+        return new ConversationService(store, runs, orchestrator, observer, timeout, capacity);
     }
 }

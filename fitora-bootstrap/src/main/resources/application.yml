@@ -43,6 +43,7 @@ management:
 fitora:
   run:
     timeout: ${FITORA_RUN_TIMEOUT:60s}
+    capacity: ${FITORA_RUN_CAPACITY:10}
   llm:
     provider: ${FITORA_LLM_PROVIDER:mock}
     gemini:
