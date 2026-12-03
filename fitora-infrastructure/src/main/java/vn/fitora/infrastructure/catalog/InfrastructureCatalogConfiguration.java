@@ -10,9 +10,11 @@ import vn.fitora.fashion.catalog.ProductRetriever;
 import vn.fitora.fashion.fit.MeasurementProvider;
 import vn.fitora.fashion.fit.MeasurementUpdater;
 import vn.fitora.fashion.fit.SizeChartProvider;
+import vn.fitora.fashion.profile.ProfileUpdater;
 import vn.fitora.infrastructure.fit.JdbcMeasurementProvider;
 import vn.fitora.infrastructure.fit.JdbcMeasurementUpdater;
 import vn.fitora.infrastructure.fit.JdbcSizeChartProvider;
+import vn.fitora.infrastructure.profile.JdbcProfileUpdater;
 
 @Configuration(proxyBeanMethods = false)
 class InfrastructureCatalogConfiguration {
@@ -35,6 +37,11 @@ class InfrastructureCatalogConfiguration {
     @Bean
     MeasurementUpdater measurementUpdater(JdbcTemplate jdbc) {
         return new JdbcMeasurementUpdater(jdbc);
+    }
+
+    @Bean
+    ProfileUpdater profileUpdater(JdbcTemplate jdbc) {
+        return new JdbcProfileUpdater(jdbc);
     }
 
     @Bean
