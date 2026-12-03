@@ -126,6 +126,64 @@ class FashionStylistAgentTest {
     }
 
     @Test
+    void flagsOutfitOverBudget() {
+        AgentResponse r = runBudget(retriever, "Đi làm, dưới 500k");
+
+        assertThat(r.data()).containsEntry("totalPrice", 650_000L)
+                .containsEntry("budget", 500_000L)
+                .containsEntry("overBudget", true);
+        assertThat(r.text()).contains("650.000đ", "500.000đ");
+    }
+
+    @Test
+    void keepsTextWithinBudget() {
+        AgentResponse r = runBudget(retriever, "Đi làm, dưới 800k");
+
+        assertThat(r.data()).containsEntry("overBudget", false);
+        assertThat(r.text()).isEqualTo("Ok");
+    }
+
+    @Test
+    void filtersByBudget() {
+        ProductFilter[] captured = new ProductFilter[1];
+        runBudget((q, f, k) -> {
+            captured[0] = f;
+            return List.of();
+        }, "Đi làm, tối đa tám trăm nghìn");
+
+        assertThat(captured[0].maxPrice()).isEqualTo(800_000L);
+    }
+
+    private AgentResponse runBudget(ProductRetriever products, String message) {
+        String json = "{\"message\":\"Ok\",\"outfit\":[{\"productId\":\"" + SHIRT + "\"},{\"productId\":\""
+                + SKIRT + "\"}]}";
+        return new FashionStylistAgent(messages -> json, embeddings, products, StylistProfileProvider.NONE)
+                .handle(new AgentRequest(UUID.randomUUID(), UUID.randomUUID(), message, null, null));
+    }
+
+
+    @Test
+    void takesBudgetFromHistory() {
+        ProductFilter[] captured = new ProductFilter[1];
+        ProductRetriever spy = (q, f, k) -> {
+            captured[0] = f;
+            return List.of();
+        };
+        UUID user = UUID.randomUUID();
+        UUID session = UUID.randomUUID();
+        var context = new vn.fitora.core.ConversationContext(session, user, List.of(
+                new vn.fitora.core.Message(vn.fitora.core.MessageRole.USER, "Đi tiệc, dưới 800k", null),
+                new vn.fitora.core.Message(vn.fitora.core.MessageRole.ASSISTANT, "Tối đa 2 triệu thì đẹp hơn", null)));
+
+        new FashionStylistAgent(messages -> "{\"message\":\"Ok\",\"outfit\":[]}", embeddings, spy,
+                StylistProfileProvider.NONE)
+                .handle(new AgentRequest(user, session, "Đổi sang váy khác", context, null));
+
+        assertThat(captured[0].maxPrice()).isEqualTo(800_000L);
+    }
+
+
+    @Test
     void promptContainsProductIds() {
         String[] captured = new String[1];
         run(messages -> {

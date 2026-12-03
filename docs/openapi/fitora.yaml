@@ -373,7 +373,7 @@ paths:
                   runId: { type: string, format: uuid }
                   agent: { type: string }
                   reply: { type: string }
-                  data: { type: object, additionalProperties: true }
+                  data: { type: object, additionalProperties: true, description: 'Outfit replies may include totalPrice, and budget and overBudget when a budget is stated (VND).' }
         '400':
           description: Malformed or invalid request.
           content:
