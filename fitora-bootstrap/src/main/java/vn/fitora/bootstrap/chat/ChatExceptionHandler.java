@@ -11,6 +11,7 @@ import vn.fitora.bootstrap.error.ApiError;
 import vn.fitora.core.ConversationException;
 import vn.fitora.core.RunFailedException;
 import vn.fitora.core.RunTimedOutException;
+import vn.fitora.core.RunOverloadedException;
 import vn.fitora.core.DuplicateRunRequestException;
 
 @RestControllerAdvice(assignableTypes = ChatController.class)
@@ -38,6 +39,11 @@ public class ChatExceptionHandler {
         problem.setProperty("sessionId", ex.conversationId());
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON).body(problem);
+    }
+
+    @ExceptionHandler(RunOverloadedException.class)
+    ResponseEntity<ProblemDetail> overloaded(RunOverloadedException ex) {
+        return ApiProblemResponses.of(HttpStatus.SERVICE_UNAVAILABLE, "RUN_OVERLOADED", "Run capacity is exhausted; please try again later.");
     }
 
     @ExceptionHandler(RunTimedOutException.class)

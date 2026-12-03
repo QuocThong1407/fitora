@@ -22,7 +22,11 @@ Run và tin user được tạo trong một transaction; khi thành công, trạ
 
 Log dùng `runId`, `conversationId`, trạng thái và thời gian, không ghi nội dung tin nhắn hay token. Metrics nội bộ gồm số run bắt đầu, kết thúc theo trạng thái, đang hoạt động, thời gian và số request bị từ chối do bận. Metrics trong bộ nhớ có thể mất khi restart; hiện chưa expose endpoint metrics, chưa có Prometheus/Grafana. Cần thiết kế cách truy cập an toàn và bộ thu thập trước khi dùng cho giám sát dài hạn.
 
-Đây là lát cắt chat đồng bộ; chưa có agentic loop dùng chung, streaming hay admission toàn instance.
+Đây là lát cắt chat đồng bộ; chưa có agentic loop dùng chung hoặc streaming.
+
+## Admission
+
+Mỗi instance mặc định giữ tối đa 10 chỗ xử lý, cấu hình bằng `FITORA_RUN_CAPACITY`. Nếu hội thoại đang bận, API trả `CONVERSATION_BUSY` trước khi xét quá tải. Nếu hết chỗ, API trả HTTP 503 với mã `RUN_OVERLOADED`, không tạo run hoặc ghi tin nhắn. Một worker chưa dừng sau timeout tiếp tục chiếm chỗ. Xem [thiết kế admission](thiet-ke-admission.md).
 
 ## Deadline và retry
 

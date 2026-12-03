@@ -4,6 +4,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.IntSupplier;
 import org.springframework.stereotype.Component;
 import vn.fitora.core.RunObserver;
 
@@ -29,4 +30,10 @@ public final class RunMonitoring implements RunObserver {
                 run, conversation, outcome, agent, errorCode, TimeUnit.NANOSECONDS.toMillis(durationNanos));
     }
     @Override public void busy() { registry.counter("fitora.runs.rejected", "reason", "busy").increment(); }
+    @Override public void overloaded() { registry.counter("fitora.runs.rejected", "reason", "overloaded").increment(); }
+    @Override public void admissionMetrics(int capacity, IntSupplier occupied, IntSupplier lingering) {
+        registry.gauge("fitora.admission.capacity", capacity);
+        registry.gauge("fitora.admission.occupied", occupied, IntSupplier::getAsInt);
+        registry.gauge("fitora.admission.lingering", lingering, IntSupplier::getAsInt);
+    }
 }

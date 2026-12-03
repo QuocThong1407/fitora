@@ -16,6 +16,9 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.time.Duration;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.IntSupplier;
 
 /** Synchronous conversation slice. Active turns are coordinated within one instance. */
 public final class ConversationService {
@@ -27,6 +30,11 @@ public final class ConversationService {
     private final RunObserver observer;
     private final AgentOrchestrator orchestrator;
     private final Duration runTimeout;
+    private final Semaphore permits;
+    private final int capacity;
+    private final AtomicInteger lingering = new AtomicInteger();
+    private final IntSupplier occupiedMetric;
+    private final IntSupplier lingeringMetric;
     private final ConcurrentMap<UUID, Object> active = new ConcurrentHashMap<>();
 
     public ConversationService(ConversationStore store, RunStore runs, AgentOrchestrator orchestrator, RunObserver observer) {
@@ -34,12 +42,22 @@ public final class ConversationService {
     }
 
     public ConversationService(ConversationStore store, RunStore runs, AgentOrchestrator orchestrator, RunObserver observer, Duration runTimeout) {
+        this(store, runs, orchestrator, observer, runTimeout, 10);
+    }
+
+    public ConversationService(ConversationStore store, RunStore runs, AgentOrchestrator orchestrator, RunObserver observer, Duration runTimeout, int capacity) {
         this.store = Objects.requireNonNull(store);
         this.runs = Objects.requireNonNull(runs);
         this.orchestrator = Objects.requireNonNull(orchestrator);
         this.observer = Objects.requireNonNull(observer);
         this.runTimeout = Objects.requireNonNull(runTimeout);
         if (runTimeout.isNegative() || runTimeout.isZero()) throw new IllegalArgumentException("Run timeout must be positive");
+        if (capacity < 1) throw new IllegalArgumentException("Run capacity must be positive");
+        this.capacity = capacity;
+        this.permits = new Semaphore(capacity);
+        this.occupiedMetric = () -> this.capacity - permits.availablePermits();
+        this.lingeringMetric = lingering::get;
+        observe(() -> observer.admissionMetrics(capacity, occupiedMetric, lingeringMetric));
     }
 
     public Result chat(UUID userId, UUID requestedSessionId, String message) {
@@ -63,6 +81,11 @@ public final class ConversationService {
             throw new ConversationException(ConversationException.Reason.BUSY);
         }
         try {
+            if (!permits.tryAcquire()) {
+                observe(observer::overloaded);
+                throw new RunOverloadedException();
+            }
+            token.acquired();
             UUID runId = UUID.randomUUID();
             List<Message> context;
             try {
@@ -109,12 +132,14 @@ public final class ConversationService {
                         throw new IllegalStateException("Agent execution failed", ex.getCause());
                     }
                 } catch (RunDeadlineExceededException ex) {
+                    token.timedOut();
                     runs.timeout(userId, sessionId, runId);
                     outcome = "TIMED_OUT";
                     errorCode = "RUN_TIMED_OUT";
                     throw new RunTimedOutException(runId, sessionId);
                 } catch (RuntimeException ex) {
                     if (deadline.expired()) {
+                        token.timedOut();
                         runs.timeout(userId, sessionId, runId);
                         outcome = "TIMED_OUT";
                         errorCode = "RUN_TIMED_OUT";
@@ -127,6 +152,7 @@ public final class ConversationService {
                 }
                 agent = String.valueOf(response.metadata().getOrDefault("agent", "unknown"));
                 if (deadline.expired()) {
+                    token.timedOut();
                     runs.timeout(userId, sessionId, runId);
                     outcome = "TIMED_OUT";
                     errorCode = "RUN_TIMED_OUT";
@@ -157,11 +183,26 @@ public final class ConversationService {
         private final UUID session;
         private boolean ownerDone;
         private boolean workerDone = true;
+        private boolean permitHeld;
+        private boolean lingeringWorker;
         private Lease(UUID session) { this.session = session; }
+        synchronized void acquired() { permitHeld = true; }
         synchronized void workerStarted() { workerDone = false; }
-        synchronized void workerFinished() { workerDone = true; release(); }
+        synchronized void workerFinished() {
+            workerDone = true;
+            if (lingeringWorker) { lingering.decrementAndGet(); lingeringWorker = false; }
+            release();
+        }
+        synchronized void timedOut() {
+            if (!workerDone && !lingeringWorker) { lingeringWorker = true; lingering.incrementAndGet(); }
+        }
         synchronized void ownerFinished() { ownerDone = true; release(); }
-        private void release() { if (ownerDone && workerDone) active.remove(session, this); }
+        private void release() {
+            if (ownerDone && workerDone) {
+                if (permitHeld) { permitHeld = false; permits.release(); }
+                active.remove(session, this);
+            }
+        }
     }
 
     private static String requestHash(UUID session, String message) {
