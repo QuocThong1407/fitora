@@ -64,13 +64,15 @@ public class FashionStylistAgent implements Agent {
 
     @Override
     public AgentResponse handle(AgentRequest request) {
-        Long budget = budgetFor(request);
+        List<String> texts = userTexts(request);
+        Long budget = BudgetParser.resolve(texts);
         List<RetrievedProduct> products;
         String raw;
         try {
             float[] query = embeddings.embed(request.message(), request.deadline());
-            products = retriever.search(query, filterFor(request.userId(), budget), TOP_K);
-            raw = llm.chat(buildMessages(request, products), request.deadline());
+            GenderOverride.Decision who = GenderOverride.resolve(texts, profiles.gender(request.userId()));
+            products = retriever.search(query, new ProductFilter(who.gender(), null, budget, List.of()), TOP_K);
+            raw = llm.chat(buildMessages(request, products, who), request.deadline());
         } catch (RuntimeException e) {
             return fallback(Map.of("error", "upstream_failure"));
         }
@@ -84,7 +86,7 @@ public class FashionStylistAgent implements Agent {
         }
     }
 
-    private static Long budgetFor(AgentRequest request) {
+    private static List<String> userTexts(AgentRequest request) {
         List<Message> history = request.context().messages().stream()
                 .filter(m -> m.role() != MessageRole.SYSTEM)
                 .toList();
@@ -94,16 +96,14 @@ public class FashionStylistAgent implements Agent {
                 .map(Message::content)
                 .toList());
         texts.add(request.message());
-        return BudgetParser.resolve(texts);
+        return texts;
     }
 
-    private ProductFilter filterFor(UUID userId, Long budget) {
-        Gender gender = profiles.gender(userId);
-        return new ProductFilter(gender, null, budget, List.of());
-    }
-
-    private List<Message> buildMessages(AgentRequest request, List<RetrievedProduct> products) {
-        String profile = profiles.describe(request.userId());
+    private List<Message> buildMessages(AgentRequest request, List<RetrievedProduct> products,
+            GenderOverride.Decision who) {
+        String profile = who.forOther()
+                ? "Mua cho người khác (" + (who.gender() == Gender.MALE ? "nam" : "nữ") + "), chưa có số đo."
+                : profiles.describe(request.userId());
         String system = promptTemplate
                 .replace("{{profile}}", profile == null || profile.isBlank() ? "Không có thông tin." : profile)
                 .replace("{{products}}", productsBlock(products));

@@ -184,6 +184,55 @@ class FashionStylistAgentTest {
 
 
     @Test
+    void womanWearingMenSeesAllGenders() {
+        assertThat(filterForMessage("Mình mặc đồ nam được, phối đồ đi chơi", Gender.FEMALE).gender()).isNull();
+    }
+
+    @Test
+    void buyingForHusbandFiltersMale() {
+        assertThat(filterForMessage("Phối đồ đi tiệc cho chồng mình", Gender.FEMALE).gender())
+                .isEqualTo(Gender.MALE);
+    }
+
+    @Test
+    void buyingForOthersHidesProfile() {
+        String[] system = new String[1];
+        new FashionStylistAgent(messages -> {
+            system[0] = messages.get(0).content();
+            return "{\"message\":\"Ok\",\"outfit\":[]}";
+        }, embeddings, (q, f, k) -> List.of(), profileWith(Gender.FEMALE))
+                .handle(new AgentRequest(UUID.randomUUID(), UUID.randomUUID(), "Phối đồ cho chồng mình", null, null));
+
+        assertThat(system[0]).contains("Mua cho người khác (nam)").doesNotContain("160");
+    }
+
+    private static StylistProfileProvider profileWith(Gender gender) {
+        return new StylistProfileProvider() {
+            @Override
+            public String describe(UUID userId) {
+                return "Chiều cao: 160 cm";
+            }
+
+            @Override
+            public Gender gender(UUID userId) {
+                return gender;
+            }
+        };
+    }
+
+    private ProductFilter filterForMessage(String message, Gender gender) {
+        ProductFilter[] captured = new ProductFilter[1];
+        ProductRetriever spy = (q, f, k) -> {
+            captured[0] = f;
+            return List.of();
+        };
+        new FashionStylistAgent(messages -> "{\"message\":\"Ok\",\"outfit\":[]}", embeddings, spy, profileWith(gender))
+                .handle(new AgentRequest(UUID.randomUUID(), UUID.randomUUID(), message, null, null));
+        return captured[0];
+    }
+
+
+    @Test
     void promptContainsProductIds() {
         String[] captured = new String[1];
         run(messages -> {
