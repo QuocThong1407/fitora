@@ -41,6 +41,8 @@ management:
       probes:
         enabled: true
 fitora:
+  run:
+    timeout: ${FITORA_RUN_TIMEOUT:60s}
   llm:
     provider: ${FITORA_LLM_PROVIDER:mock}
     gemini:

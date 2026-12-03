@@ -37,7 +37,7 @@ public final class FashionIntentClassifier implements IntentClassifier {
                 || !messages.get(messages.size() - 1).content().equals(request.message())) {
             messages.add(new Message(MessageRole.USER, request.message(), null));
         }
-        String answer = llm.chat(messages);
+        String answer = llm.chat(messages, request.deadline());
         if (answer == null) return "unknown";
         String intent = answer.trim();
         return registeredIntents.contains(intent) ? intent : "unknown";

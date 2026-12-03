@@ -10,6 +10,7 @@ import vn.fitora.bootstrap.api.ApiProblemResponses;
 import vn.fitora.bootstrap.error.ApiError;
 import vn.fitora.core.ConversationException;
 import vn.fitora.core.RunFailedException;
+import vn.fitora.core.RunTimedOutException;
 import vn.fitora.core.DuplicateRunRequestException;
 
 @RestControllerAdvice(assignableTypes = ChatController.class)
@@ -36,6 +37,16 @@ public class ChatExceptionHandler {
         problem.setProperty("runId", ex.runId());
         problem.setProperty("sessionId", ex.conversationId());
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON).body(problem);
+    }
+
+    @ExceptionHandler(RunTimedOutException.class)
+    ResponseEntity<ProblemDetail> runTimeout(RunTimedOutException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.GATEWAY_TIMEOUT, "Run timed out; please try again later.");
+        problem.setProperty("code", "RUN_TIMED_OUT");
+        problem.setProperty("runId", ex.runId());
+        problem.setProperty("sessionId", ex.conversationId());
+        return ResponseEntity.status(HttpStatus.GATEWAY_TIMEOUT)
                 .contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON).body(problem);
     }
 

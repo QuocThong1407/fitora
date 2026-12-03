@@ -13,6 +13,7 @@ final class RunTestSupport {
         public List<Message> begin(UUID u, UUID c, UUID r, boolean create, String m, int l, UUID requestId, String hash) { return begin(u,c,r,create,m,l); }
         public void complete(UUID u, UUID c, UUID r, String a, String m) { s.appendAssistant(u,c,m); }
         public void fail(UUID u, UUID c, UUID r, String a, String e) { }
+        public void timeout(UUID u, UUID c, UUID r) { }
         public Optional<Run> find(UUID u, UUID r) { return Optional.empty(); }
         public Optional<RequestMatch> findRequest(UUID u, UUID r) { return Optional.empty(); }
         public int interruptRunning() { return 0; }

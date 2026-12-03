@@ -43,6 +43,7 @@ class RunLifecycleIT {
         r.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         r.add("spring.datasource.username", POSTGRES::getUsername);
         r.add("spring.datasource.password", POSTGRES::getPassword);
+        r.add("fitora.run.timeout", () -> "1s");
     }
     @LocalServerPort int port;
     @Autowired JdbcTemplate jdbc;
@@ -104,6 +105,29 @@ class RunLifecycleIT {
         assertThat(runs.find(owner, run).orElseThrow().status()).isEqualTo("RUNNING");
     }
 
+    @Test void timedOutRunIsRecordedAndLateResultCannotWriteAnAssistantMessage() throws Exception {
+        UUID owner = UUID.randomUUID(), strangerId = UUID.randomUUID(), requestId = UUID.randomUUID();
+        jdbc.update("INSERT INTO agent.users(id,email,password_hash) VALUES (?,?,'x'), (?,?,'x')",
+                owner, owner + "@example.invalid", strangerId, strangerId + "@example.invalid");
+        String token = TestJwtTokens.create(owner, jdbc, encoder), stranger = TestJwtTokens.create(strangerId, jdbc, encoder);
+        try {
+            var response = request("POST", "/api/chat", "{\"message\":\"slow-classifier\",\"requestId\":\"" + requestId + "\"}", token);
+            assertThat(response.statusCode()).isEqualTo(504);
+            new OpenApiResponseContract().assertMatches("/api/chat", "post", 504, response);
+            assertThat((String) JsonPath.read(response.body(), "$.code")).isEqualTo("RUN_TIMED_OUT");
+            String id = JsonPath.read(response.body(), "$.runId"), conversation = JsonPath.read(response.body(), "$.sessionId");
+            var found = request("GET", "/api/runs/" + id, null, token);
+            new OpenApiResponseContract().assertMatches("/api/runs/{id}", "get", 200, found);
+            assertThat((String) JsonPath.read(found.body(), "$.status")).isEqualTo("TIMED_OUT");
+            assertThat(request("GET", "/api/runs/" + id, null, stranger).statusCode()).isEqualTo(404);
+            assertThat(request("POST", "/api/chat", "{\"sessionId\":\"" + conversation + "\",\"message\":\"hello\"}", token).statusCode()).isEqualTo(409);
+            Classifier.release.countDown();
+            assertThat(Classifier.finished.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM agent.messages WHERE conversation_id=? AND role='ASSISTANT'", Integer.class, UUID.fromString(conversation))).isZero();
+            assertThat((String) JsonPath.read(request("GET", "/api/runs/" + id, null, token).body(), "$.status")).isEqualTo("TIMED_OUT");
+        } finally { Classifier.release.countDown(); }
+    }
+
     @Test void requestIdRecoversLostResponseAndPreventsDuplicateRuns() throws Exception {
         UUID owner = UUID.randomUUID(), other = UUID.randomUUID(), requestId = UUID.randomUUID();
         jdbc.update("INSERT INTO agent.users(id,email,password_hash) VALUES (?,?,'x'), (?,?,'x')",
@@ -150,9 +174,19 @@ class RunLifecycleIT {
     }
     @TestConfiguration(proxyBeanMethods = false)
     static class Classifier {
+        static final java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        static final java.util.concurrent.CountDownLatch finished = new java.util.concurrent.CountDownLatch(1);
         @Bean @Primary IntentClassifier classifier() {
             return (request, intents) -> {
                 if (request.message().equals("fail-classifier")) throw new IllegalStateException("sensitive test data");
+                if (request.message().equals("slow-classifier")) {
+                    boolean done = false;
+                    while (!done) {
+                        try { done = release.await(10, java.util.concurrent.TimeUnit.SECONDS); }
+                        catch (InterruptedException ignored) { }
+                    }
+                    finished.countDown();
+                }
                 return "unknown";
             };
         }

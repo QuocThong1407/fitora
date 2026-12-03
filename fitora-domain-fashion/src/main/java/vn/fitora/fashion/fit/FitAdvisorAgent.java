@@ -67,7 +67,7 @@ public class FitAdvisorAgent implements Agent {
             return text("Bạn muốn hỏi size của sản phẩm nào?");
         }
 
-        List<RetrievedProduct> candidates = retriever.search(embeddings.embed(message), ProductFilter.none(), TOP_K);
+        List<RetrievedProduct> candidates = retriever.search(embeddings.embed(message, request.deadline()), ProductFilter.none(), TOP_K);
         if (candidates.isEmpty()) {
             return text("Mình chưa tìm thấy sản phẩm nào khớp. Bạn nói rõ tên sản phẩm giúp mình nhé.");
         }

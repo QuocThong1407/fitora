@@ -101,6 +101,11 @@ public final class JdbcConversationStore implements ConversationStore, RunStore 
         transactions.executeWithoutResult(status -> finish(user, conversation, run, "FAILED", agent, errorCode));
     }
 
+    @Override
+    public void timeout(UUID user, UUID conversation, UUID run) {
+        transactions.executeWithoutResult(status -> finish(user, conversation, run, "TIMED_OUT", null, "RUN_TIMED_OUT"));
+    }
+
     private void finish(UUID user, UUID conversation, UUID run, String result, String agent, String errorCode) {
         int updated = jdbc.update("""
                 UPDATE agent.runs r SET status=?, agent_name=?, error_code=?, finished_at=now()

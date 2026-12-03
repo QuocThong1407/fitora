@@ -22,6 +22,25 @@ class JdbcConversationStoreIT {
     @Container static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(
             DockerImageName.parse("pgvector/pgvector:pg16").asCompatibleSubstituteFor("postgres"));
 
+    @Test void upgradesV10RunsAndRejectsLateCompletionAfterTimeout() {
+        DataSource adminDs = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        new JdbcTemplate(adminDs).execute("CREATE DATABASE run_timeout_upgrade");
+        String url = POSTGRES.getJdbcUrl().replace("/" + POSTGRES.getDatabaseName(), "/run_timeout_upgrade");
+        DataSource old = new DriverManagerDataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword());
+        Flyway.configure().dataSource(old).target("10").load().migrate();
+        JdbcTemplate jdbc = new JdbcTemplate(old);
+        UUID owner = UUID.randomUUID(), session = UUID.randomUUID(), run = UUID.randomUUID();
+        jdbc.update("INSERT INTO agent.users(id,email,password_hash) VALUES (?, ?, 'x')", owner, owner + "@example.invalid");
+        jdbc.update("INSERT INTO agent.conversations(id,user_id) VALUES (?,?)", session, owner);
+        jdbc.update("INSERT INTO agent.runs(id,conversation_id,status) VALUES (?,?,'RUNNING')", run, session);
+        Flyway.configure().dataSource(old).load().migrate();
+        var store = new JdbcConversationStore(jdbc, new TransactionTemplate(new DataSourceTransactionManager(old)));
+        store.timeout(owner, session, run);
+        assertThat(store.find(owner, run).orElseThrow().status()).isEqualTo("TIMED_OUT");
+        assertThatThrownBy(() -> store.complete(owner, session, run, "agent", "late")).isInstanceOf(IllegalStateException.class);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM agent.messages WHERE conversation_id=?", Integer.class, session)).isZero();
+    }
+
     @Test void upgradesExistingMessagesInChronologicalOrder() {
         DataSource ds = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
         JdbcTemplate admin = new JdbcTemplate(ds);

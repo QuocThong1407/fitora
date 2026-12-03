@@ -116,6 +116,7 @@ class ChatControllerTest {
                 public List<Message> begin(UUID u, UUID c, UUID r, boolean create, String m, int l, UUID requestId, String hash) { return begin(u,c,r,create,m,l); }
                 public void complete(UUID u, UUID c, UUID r, String a, String m) { store.appendAssistant(u, c, m); }
                 public void fail(UUID u, UUID c, UUID r, String a, String e) { }
+                public void timeout(UUID u, UUID c, UUID r) { }
                 public java.util.Optional<Run> find(UUID u, UUID r) { return java.util.Optional.empty(); }
                 public java.util.Optional<RequestMatch> findRequest(UUID u, UUID r) { return java.util.Optional.empty(); }
                 public int interruptRunning() { return 0; }

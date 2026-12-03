@@ -11,6 +11,11 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.time.Duration;
 
 /** Synchronous conversation slice. Active turns are coordinated within one instance. */
 public final class ConversationService {
@@ -21,13 +26,20 @@ public final class ConversationService {
     private final RunStore runs;
     private final RunObserver observer;
     private final AgentOrchestrator orchestrator;
+    private final Duration runTimeout;
     private final ConcurrentMap<UUID, Object> active = new ConcurrentHashMap<>();
 
     public ConversationService(ConversationStore store, RunStore runs, AgentOrchestrator orchestrator, RunObserver observer) {
+        this(store, runs, orchestrator, observer, Duration.ofSeconds(60));
+    }
+
+    public ConversationService(ConversationStore store, RunStore runs, AgentOrchestrator orchestrator, RunObserver observer, Duration runTimeout) {
         this.store = Objects.requireNonNull(store);
         this.runs = Objects.requireNonNull(runs);
         this.orchestrator = Objects.requireNonNull(orchestrator);
         this.observer = Objects.requireNonNull(observer);
+        this.runTimeout = Objects.requireNonNull(runTimeout);
+        if (runTimeout.isNegative() || runTimeout.isZero()) throw new IllegalArgumentException("Run timeout must be positive");
     }
 
     public Result chat(UUID userId, UUID requestedSessionId, String message) {
@@ -45,7 +57,7 @@ public final class ConversationService {
             var existing = runs.findRequest(userId, requestId);
             if (existing.isPresent()) throw new DuplicateRunRequestException(existing.get(), existing.get().requestHash().equals(requestHash));
         }
-        Object token = new Object();
+        Lease token = new Lease(sessionId);
         if (active.putIfAbsent(sessionId, token) != null) {
             observe(observer::busy);
             throw new ConversationException(ConversationException.Reason.BUSY);
@@ -60,6 +72,7 @@ public final class ConversationService {
                 throw new DuplicateRunRequestException(existing, existing.requestHash().equals(requestHash));
             }
             long started = System.nanoTime();
+            RunDeadline deadline = RunDeadline.after(runTimeout);
             observe(() -> observer.started(runId, sessionId));
             String outcome = "UNRECORDED";
             String agent = null;
@@ -67,15 +80,58 @@ public final class ConversationService {
             try {
                 AgentResponse response;
                 try {
-                    response = orchestrator.handle(new AgentRequest(userId, sessionId, message,
-                            new ConversationContext(sessionId, userId, context), List.of()));
+                    AgentRequest request = new AgentRequest(userId, sessionId, message,
+                            new ConversationContext(sessionId, userId, context), List.of(), deadline);
+                    FutureTask<AgentResponse> task = new FutureTask<>(() -> orchestrator.handle(request)) {
+                        @Override public void run() {
+                            try { super.run(); } finally { token.workerFinished(); }
+                        }
+                    };
+                    token.workerStarted();
+                    try {
+                        Thread.ofVirtual().name("fitora-run-" + runId).start(task);
+                    } catch (RuntimeException | Error ex) {
+                        token.workerFinished();
+                        throw ex;
+                    }
+                    try {
+                        response = task.get(deadline.remaining().toNanos(), TimeUnit.NANOSECONDS);
+                        if (deadline.expired()) throw new TimeoutException();
+                    } catch (TimeoutException ex) {
+                        task.cancel(true);
+                        throw new RunDeadlineExceededException();
+                    } catch (InterruptedException ex) {
+                        task.cancel(true);
+                        Thread.currentThread().interrupt();
+                        throw new IllegalStateException("Run interrupted", ex);
+                    } catch (ExecutionException ex) {
+                        if (ex.getCause() instanceof RuntimeException cause) throw cause;
+                        throw new IllegalStateException("Agent execution failed", ex.getCause());
+                    }
+                } catch (RunDeadlineExceededException ex) {
+                    runs.timeout(userId, sessionId, runId);
+                    outcome = "TIMED_OUT";
+                    errorCode = "RUN_TIMED_OUT";
+                    throw new RunTimedOutException(runId, sessionId);
                 } catch (RuntimeException ex) {
+                    if (deadline.expired()) {
+                        runs.timeout(userId, sessionId, runId);
+                        outcome = "TIMED_OUT";
+                        errorCode = "RUN_TIMED_OUT";
+                        throw new RunTimedOutException(runId, sessionId);
+                    }
                     runs.fail(userId, sessionId, runId, null, "AGENT_FAILURE");
                     outcome = "FAILED";
                     errorCode = "AGENT_FAILURE";
                     throw new RunFailedException(runId, sessionId);
                 }
                 agent = String.valueOf(response.metadata().getOrDefault("agent", "unknown"));
+                if (deadline.expired()) {
+                    runs.timeout(userId, sessionId, runId);
+                    outcome = "TIMED_OUT";
+                    errorCode = "RUN_TIMED_OUT";
+                    throw new RunTimedOutException(runId, sessionId);
+                }
                 if (response.metadata().containsKey("error")) {
                     runs.fail(userId, sessionId, runId, agent, "AGENT_FAILURE");
                     outcome = "FAILED";
@@ -93,8 +149,19 @@ public final class ConversationService {
                         recordedError, System.nanoTime() - started));
             }
         } finally {
-            active.remove(sessionId, token);
+            token.ownerFinished();
         }
+    }
+
+    private final class Lease {
+        private final UUID session;
+        private boolean ownerDone;
+        private boolean workerDone = true;
+        private Lease(UUID session) { this.session = session; }
+        synchronized void workerStarted() { workerDone = false; }
+        synchronized void workerFinished() { workerDone = true; release(); }
+        synchronized void ownerFinished() { ownerDone = true; release(); }
+        private void release() { if (ownerDone && workerDone) active.remove(session, this); }
     }
 
     private static String requestHash(UUID session, String message) {

@@ -31,7 +31,7 @@ paths:
                 properties:
                   id: { type: string, format: uuid }
                   conversationId: { type: string, format: uuid }
-                  status: { type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED] }
+                  status: { type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED, TIMED_OUT] }
                   agent: { type: [string, 'null'] }
                   errorCode: { type: [string, 'null'] }
                   startedAt: { type: string, format: date-time }
@@ -58,7 +58,7 @@ paths:
                 properties:
                   id: { type: string, format: uuid }
                   conversationId: { type: string, format: uuid }
-                  status: { type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED] }
+                  status: { type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED, TIMED_OUT] }
                   agent: { type: [string, 'null'] }
                   errorCode: { type: [string, 'null'] }
                   startedAt: { type: string, format: date-time }
@@ -417,7 +417,7 @@ paths:
                       code: { enum: [CONVERSATION_BUSY, REQUEST_ALREADY_ACCEPTED, REQUEST_ID_CONFLICT] }
                       runId: { type: string, format: uuid }
                       sessionId: { type: string, format: uuid }
-                      runStatus: { type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED] }
+                      runStatus: { type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED, TIMED_OUT] }
         '500':
           description: An unexpected processing or persistence error occurred.
           content:
@@ -440,6 +440,20 @@ paths:
                     properties:
                       status: { const: 503 }
                       code: { const: RUN_FAILED }
+                      runId: { type: string, format: uuid }
+                      sessionId: { type: string, format: uuid }
+        '504':
+          description: The admitted run exceeded its execution deadline.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - type: object
+                    required: [runId, sessionId]
+                    properties:
+                      status: { const: 504 }
+                      code: { const: RUN_TIMED_OUT }
                       runId: { type: string, format: uuid }
                       sessionId: { type: string, format: uuid }
   /api/catalog/products:

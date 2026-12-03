@@ -6,6 +6,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.annotation.Order;
+import org.springframework.beans.factory.annotation.Value;
+import java.time.Duration;
 import vn.fitora.core.Agent;
 import vn.fitora.core.AgentOrchestrator;
 import vn.fitora.core.EmbeddingClient;
@@ -64,7 +66,8 @@ class AgentConfiguration {
     }
 
     @Bean
-    ConversationService conversationService(ConversationStore store, RunStore runs, AgentOrchestrator orchestrator, RunObserver observer) {
-        return new ConversationService(store, runs, orchestrator, observer);
+    ConversationService conversationService(ConversationStore store, RunStore runs, AgentOrchestrator orchestrator, RunObserver observer,
+            @Value("${fitora.run.timeout:60s}") Duration timeout) {
+        return new ConversationService(store, runs, orchestrator, observer, timeout);
     }
 }
