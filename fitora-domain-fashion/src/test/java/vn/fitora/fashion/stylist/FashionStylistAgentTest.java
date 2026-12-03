@@ -9,6 +9,7 @@ import vn.fitora.core.AgentResponse;
 import vn.fitora.core.EmbeddingClient;
 import vn.fitora.core.LlmClient;
 import vn.fitora.fashion.catalog.Gender;
+import vn.fitora.fashion.catalog.ProductFilter;
 import vn.fitora.fashion.catalog.ProductRetriever;
 import vn.fitora.fashion.catalog.RetrievedProduct;
 
@@ -91,6 +92,145 @@ class FashionStylistAgentTest {
         assertThat(r.text()).isEqualTo(FashionStylistAgent.FALLBACK_TEXT);
         assertThat(r.metadata()).containsEntry("error", "upstream_failure");
     }
+
+    @Test
+    void filtersByProfileGender() {
+        assertThat(searchFilter(Gender.MALE).gender()).isEqualTo(Gender.MALE);
+    }
+
+    @Test
+    void noFilterWithoutGender() {
+        assertThat(searchFilter(null)).isEqualTo(ProductFilter.none());
+    }
+
+    private ProductFilter searchFilter(Gender gender) {
+        ProductFilter[] captured = new ProductFilter[1];
+        ProductRetriever spy = (q, f, k) -> {
+            captured[0] = f;
+            return List.of();
+        };
+        StylistProfileProvider profile = new StylistProfileProvider() {
+            @Override
+            public String describe(UUID userId) {
+                return null;
+            }
+
+            @Override
+            public Gender gender(UUID userId) {
+                return gender;
+            }
+        };
+        new FashionStylistAgent(messages -> "{\"message\":\"Ok\",\"outfit\":[]}", embeddings, spy, profile)
+                .handle(new AgentRequest(UUID.randomUUID(), UUID.randomUUID(), "x", null, null));
+        return captured[0];
+    }
+
+    @Test
+    void flagsOutfitOverBudget() {
+        AgentResponse r = runBudget(retriever, "Đi làm, dưới 500k");
+
+        assertThat(r.data()).containsEntry("totalPrice", 650_000L)
+                .containsEntry("budget", 500_000L)
+                .containsEntry("overBudget", true);
+        assertThat(r.text()).contains("650.000đ", "500.000đ");
+    }
+
+    @Test
+    void keepsTextWithinBudget() {
+        AgentResponse r = runBudget(retriever, "Đi làm, dưới 800k");
+
+        assertThat(r.data()).containsEntry("overBudget", false);
+        assertThat(r.text()).isEqualTo("Ok");
+    }
+
+    @Test
+    void filtersByBudget() {
+        ProductFilter[] captured = new ProductFilter[1];
+        runBudget((q, f, k) -> {
+            captured[0] = f;
+            return List.of();
+        }, "Đi làm, tối đa tám trăm nghìn");
+
+        assertThat(captured[0].maxPrice()).isEqualTo(800_000L);
+    }
+
+    private AgentResponse runBudget(ProductRetriever products, String message) {
+        String json = "{\"message\":\"Ok\",\"outfit\":[{\"productId\":\"" + SHIRT + "\"},{\"productId\":\""
+                + SKIRT + "\"}]}";
+        return new FashionStylistAgent(messages -> json, embeddings, products, StylistProfileProvider.NONE)
+                .handle(new AgentRequest(UUID.randomUUID(), UUID.randomUUID(), message, null, null));
+    }
+
+
+    @Test
+    void takesBudgetFromHistory() {
+        ProductFilter[] captured = new ProductFilter[1];
+        ProductRetriever spy = (q, f, k) -> {
+            captured[0] = f;
+            return List.of();
+        };
+        UUID user = UUID.randomUUID();
+        UUID session = UUID.randomUUID();
+        var context = new vn.fitora.core.ConversationContext(session, user, List.of(
+                new vn.fitora.core.Message(vn.fitora.core.MessageRole.USER, "Đi tiệc, dưới 800k", null),
+                new vn.fitora.core.Message(vn.fitora.core.MessageRole.ASSISTANT, "Tối đa 2 triệu thì đẹp hơn", null)));
+
+        new FashionStylistAgent(messages -> "{\"message\":\"Ok\",\"outfit\":[]}", embeddings, spy,
+                StylistProfileProvider.NONE)
+                .handle(new AgentRequest(user, session, "Đổi sang váy khác", context, null));
+
+        assertThat(captured[0].maxPrice()).isEqualTo(800_000L);
+    }
+
+
+    @Test
+    void womanWearingMenSeesAllGenders() {
+        assertThat(filterForMessage("Mình mặc đồ nam được, phối đồ đi chơi", Gender.FEMALE).gender()).isNull();
+    }
+
+    @Test
+    void buyingForHusbandFiltersMale() {
+        assertThat(filterForMessage("Phối đồ đi tiệc cho chồng mình", Gender.FEMALE).gender())
+                .isEqualTo(Gender.MALE);
+    }
+
+    @Test
+    void buyingForOthersHidesProfile() {
+        String[] system = new String[1];
+        new FashionStylistAgent(messages -> {
+            system[0] = messages.get(0).content();
+            return "{\"message\":\"Ok\",\"outfit\":[]}";
+        }, embeddings, (q, f, k) -> List.of(), profileWith(Gender.FEMALE))
+                .handle(new AgentRequest(UUID.randomUUID(), UUID.randomUUID(), "Phối đồ cho chồng mình", null, null));
+
+        assertThat(system[0]).contains("Mua cho người khác (nam)").doesNotContain("160");
+    }
+
+    private static StylistProfileProvider profileWith(Gender gender) {
+        return new StylistProfileProvider() {
+            @Override
+            public String describe(UUID userId) {
+                return "Chiều cao: 160 cm";
+            }
+
+            @Override
+            public Gender gender(UUID userId) {
+                return gender;
+            }
+        };
+    }
+
+    private ProductFilter filterForMessage(String message, Gender gender) {
+        ProductFilter[] captured = new ProductFilter[1];
+        ProductRetriever spy = (q, f, k) -> {
+            captured[0] = f;
+            return List.of();
+        };
+        new FashionStylistAgent(messages -> "{\"message\":\"Ok\",\"outfit\":[]}", embeddings, spy, profileWith(gender))
+                .handle(new AgentRequest(UUID.randomUUID(), UUID.randomUUID(), message, null, null));
+        return captured[0];
+    }
+
 
     @Test
     void promptContainsProductIds() {

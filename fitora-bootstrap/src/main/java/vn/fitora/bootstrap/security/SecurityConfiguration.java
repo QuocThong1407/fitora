@@ -16,6 +16,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 
 import vn.fitora.bootstrap.catalog.CatalogController;
 import vn.fitora.bootstrap.profile.MeasurementsController;
+import vn.fitora.bootstrap.profile.ProfileController;
 
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfiguration {
@@ -36,6 +37,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/chat").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/chat/image").authenticated()
                         .requestMatchers(HttpMethod.PATCH, MeasurementsController.PATH).authenticated()
+                        .requestMatchers(HttpMethod.PATCH, ProfileController.PATH).authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

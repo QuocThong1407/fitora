@@ -331,6 +331,71 @@ paths:
                   - properties:
                       status: { const: 500 }
                       code: { const: INTERNAL_ERROR }
+  /api/users/me/profile:
+    patch:
+      tags: [Measurements]
+      operationId: updateMyProfile
+      summary: Update the authenticated user's gender and style preference
+      security:
+        - BearerAuth: []
+      description: |
+        Update only fields present in the JSON object; null clears a field.
+        Send at least one field. gender is FEMALE or MALE. stylePreference is
+        1-200 characters after trimming; an empty or blank string is rejected.
+        Measurements are not changed by this endpoint.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                gender: { type: [string, 'null'], enum: [FEMALE, MALE, null] }
+                stylePreference: { type: [string, 'null'], minLength: 1, maxLength: 200 }
+      responses:
+        '200':
+          description: Current profile after the update.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [gender, stylePreference]
+                properties:
+                  gender: { type: [string, 'null'], enum: [FEMALE, MALE, null] }
+                  stylePreference: { type: [string, 'null'] }
+        '400':
+          description: Invalid or empty update.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - properties:
+                      status: { const: 400 }
+                      code: { const: INVALID_PROFILE }
+        '401': { description: Authentication required. }
+        '403':
+          description: Authenticated identity has no user record.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - properties:
+                      status: { const: 403 }
+                      code: { const: USER_NOT_FOUND }
+        '500':
+          description: Unexpected update failure.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - properties:
+                      status: { const: 500 }
+                      code: { const: INTERNAL_ERROR }
   /api/chat:
     post:
       tags: [Chat]
@@ -373,7 +438,7 @@ paths:
                   runId: { type: string, format: uuid }
                   agent: { type: string }
                   reply: { type: string }
-                  data: { type: object, additionalProperties: true }
+                  data: { type: object, additionalProperties: true, description: 'Outfit replies may include totalPrice, and budget and overBudget when a budget is stated (VND).' }
         '400':
           description: Malformed or invalid request.
           content:

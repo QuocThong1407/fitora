@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -19,6 +20,7 @@ import vn.fitora.core.EmbeddingClient;
 import vn.fitora.core.LlmClient;
 import vn.fitora.core.Message;
 import vn.fitora.core.MessageRole;
+import vn.fitora.fashion.catalog.Gender;
 import vn.fitora.fashion.catalog.ProductFilter;
 import vn.fitora.fashion.catalog.ProductRetriever;
 import vn.fitora.fashion.catalog.RetrievedProduct;
@@ -62,12 +64,15 @@ public class FashionStylistAgent implements Agent {
 
     @Override
     public AgentResponse handle(AgentRequest request) {
+        List<String> texts = userTexts(request);
+        Long budget = BudgetParser.resolve(texts);
         List<RetrievedProduct> products;
         String raw;
         try {
             float[] query = embeddings.embed(request.message(), request.deadline());
-            products = retriever.search(query, ProductFilter.none(), TOP_K);
-            raw = llm.chat(buildMessages(request, products), request.deadline());
+            GenderOverride.Decision who = GenderOverride.resolve(texts, profiles.gender(request.userId()));
+            products = retriever.search(query, new ProductFilter(who.gender(), null, budget, List.of()), TOP_K);
+            raw = llm.chat(buildMessages(request, products, who), request.deadline());
         } catch (RuntimeException e) {
             return fallback(Map.of("error", "upstream_failure"));
         }
@@ -75,14 +80,30 @@ public class FashionStylistAgent implements Agent {
         Map<UUID, RetrievedProduct> byId = new LinkedHashMap<>();
         products.forEach(p -> byId.put(p.id(), p));
         try {
-            return parse(raw, byId);
+            return parse(raw, byId, budget);
         } catch (RuntimeException e) {
             return fallback(Map.of("error", "invalid_llm_output", "retrieved", products.size()));
         }
     }
 
-    private List<Message> buildMessages(AgentRequest request, List<RetrievedProduct> products) {
-        String profile = profiles.describe(request.userId());
+    private static List<String> userTexts(AgentRequest request) {
+        List<Message> history = request.context().messages().stream()
+                .filter(m -> m.role() != MessageRole.SYSTEM)
+                .toList();
+        List<String> texts = new ArrayList<>(history.subList(Math.max(0, history.size() - MAX_HISTORY), history.size())
+                .stream()
+                .filter(m -> m.role() == MessageRole.USER)
+                .map(Message::content)
+                .toList());
+        texts.add(request.message());
+        return texts;
+    }
+
+    private List<Message> buildMessages(AgentRequest request, List<RetrievedProduct> products,
+            GenderOverride.Decision who) {
+        String profile = who.forOther()
+                ? "Mua cho người khác (" + (who.gender() == Gender.MALE ? "nam" : "nữ") + "), chưa có số đo."
+                : profiles.describe(request.userId());
         String system = promptTemplate
                 .replace("{{profile}}", profile == null || profile.isBlank() ? "Không có thông tin." : profile)
                 .replace("{{products}}", productsBlock(products));
@@ -122,7 +143,7 @@ public class FashionStylistAgent implements Agent {
         return sb.toString();
     }
 
-    private AgentResponse parse(String raw, Map<UUID, RetrievedProduct> byId) {
+    private AgentResponse parse(String raw, Map<UUID, RetrievedProduct> byId, Long budget) {
         int a = raw.indexOf('{');
         int b = raw.lastIndexOf('}');
         if (a < 0 || b < a) {
@@ -158,10 +179,28 @@ public class FashionStylistAgent implements Agent {
             }
         }
         AgentResponseType type = outfit.isEmpty() ? AgentResponseType.TEXT : AgentResponseType.PRODUCT_LIST;
-        return new AgentResponse(message, type,
-                Map.of("outfit", outfit),
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("outfit", outfit);
+        String text = message;
+        if (!outfit.isEmpty()) {
+            long total = outfit.stream().mapToLong(e -> ((Number) e.get("price")).longValue()).sum();
+            data.put("totalPrice", total);
+            if (budget != null) {
+                data.put("budget", budget);
+                data.put("overBudget", total > budget);
+                if (total > budget) {
+                    text += "\n(Lưu ý: tổng outfit là " + vnd(total) + ", vượt ngân sách " + vnd(budget) + ".)";
+                }
+            }
+        }
+        return new AgentResponse(text, type,
+                data,
                 Map.of("agent", NAME, "retrieved", byId.size(), "droppedItems", dropped));
 
+    }
+
+    private static String vnd(long amount) {
+        return String.format(Locale.GERMANY, "%,dđ", amount);
     }
 
     private static RetrievedProduct lookup(Object productId, Map<UUID, RetrievedProduct> byId) {
