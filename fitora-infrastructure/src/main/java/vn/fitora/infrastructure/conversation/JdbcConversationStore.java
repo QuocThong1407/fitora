@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -11,9 +12,11 @@ import vn.fitora.core.ConversationException;
 import vn.fitora.core.ConversationStore;
 import vn.fitora.core.Message;
 import vn.fitora.core.MessageRole;
+import vn.fitora.core.RunStore;
+import vn.fitora.core.RequestKeyConflict;
 
 @Component
-public final class JdbcConversationStore implements ConversationStore {
+public final class JdbcConversationStore implements ConversationStore, RunStore {
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
 
@@ -64,5 +67,86 @@ public final class JdbcConversationStore implements ConversationStore {
                 SELECT id, ?, ? FROM agent.conversations WHERE id = ? AND user_id = ?
                 """, role, content, sessionId, userId);
         if (inserted == 0) throw new ConversationException(ConversationException.Reason.NOT_FOUND);
+    }
+
+    @Override
+    public List<Message> begin(UUID user, UUID conversation, UUID run, boolean create, String message, int limit) {
+        return begin(user, conversation, run, create, message, limit, null, null);
+    }
+
+    @Override
+    public List<Message> begin(UUID user, UUID conversation, UUID run, boolean create, String message, int limit,
+                               UUID requestId, String requestHash) {
+        return transactions.execute(status -> {
+            List<Message> history = begin(user, conversation, create, message, limit);
+            jdbc.update("INSERT INTO agent.runs(id, conversation_id, status) VALUES (?, ?, 'RUNNING')", run, conversation);
+            if (requestId != null && jdbc.update("""
+                    INSERT INTO agent.run_requests(user_id, request_id, request_hash, run_id)
+                    VALUES (?, ?, ?, ?) ON CONFLICT (user_id, request_id) DO NOTHING
+                    """, user, requestId, requestHash, run) == 0) throw new RequestKeyConflict();
+            return history;
+        });
+    }
+
+    @Override
+    public void complete(UUID user, UUID conversation, UUID run, String agent, String message) {
+        transactions.executeWithoutResult(status -> {
+            insert(user, conversation, "ASSISTANT", message);
+            finish(user, conversation, run, "COMPLETED", agent, null);
+        });
+    }
+
+    @Override
+    public void fail(UUID user, UUID conversation, UUID run, String agent, String errorCode) {
+        transactions.executeWithoutResult(status -> finish(user, conversation, run, "FAILED", agent, errorCode));
+    }
+
+    @Override
+    public void timeout(UUID user, UUID conversation, UUID run) {
+        transactions.executeWithoutResult(status -> finish(user, conversation, run, "TIMED_OUT", null, "RUN_TIMED_OUT"));
+    }
+
+    private void finish(UUID user, UUID conversation, UUID run, String result, String agent, String errorCode) {
+        int updated = jdbc.update("""
+                UPDATE agent.runs r SET status=?, agent_name=?, error_code=?, finished_at=now()
+                WHERE r.id=? AND r.conversation_id=? AND r.status='RUNNING'
+                  AND EXISTS (SELECT 1 FROM agent.conversations c WHERE c.id=r.conversation_id AND c.user_id=?)
+                """, result, agent, errorCode, run, conversation, user);
+        if (updated != 1) throw new IllegalStateException("Run finalization failed");
+    }
+
+    @Override
+    public Optional<Run> find(UUID user, UUID run) {
+        return jdbc.query("""
+                SELECT r.id, r.conversation_id, r.status, r.agent_name, r.error_code, r.started_at, r.finished_at
+                FROM agent.runs r JOIN agent.conversations c ON c.id=r.conversation_id
+                WHERE r.id=? AND c.user_id=?
+                """, (rs, n) -> {
+                    var finished = rs.getTimestamp("finished_at");
+                    return new Run(rs.getObject("id", UUID.class), rs.getObject("conversation_id", UUID.class),
+                            rs.getString("status"), rs.getString("agent_name"), rs.getString("error_code"),
+                            rs.getTimestamp("started_at").toInstant(), finished == null ? null : finished.toInstant());
+                }, run, user).stream().findFirst();
+    }
+
+    @Override
+    public Optional<RequestMatch> findRequest(UUID user, UUID requestId) {
+        return jdbc.query("""
+                SELECT r.id, r.conversation_id, r.status, r.agent_name, r.error_code, r.started_at, r.finished_at, q.request_hash
+                FROM agent.run_requests q JOIN agent.runs r ON r.id=q.run_id
+                JOIN agent.conversations c ON c.id=r.conversation_id
+                WHERE q.user_id=? AND q.request_id=? AND c.user_id=?
+                """, (rs, n) -> {
+                    var finished = rs.getTimestamp("finished_at");
+                    Run run = new Run(rs.getObject("id", UUID.class), rs.getObject("conversation_id", UUID.class),
+                            rs.getString("status"), rs.getString("agent_name"), rs.getString("error_code"),
+                            rs.getTimestamp("started_at").toInstant(), finished == null ? null : finished.toInstant());
+                    return new RequestMatch(run, rs.getString("request_hash"));
+                }, user, requestId, user).stream().findFirst();
+    }
+
+    @Override
+    public int interruptRunning() {
+        return jdbc.update("UPDATE agent.runs SET status='INTERRUPTED', error_code='APPLICATION_INTERRUPTED', finished_at=now() WHERE status='RUNNING'");
     }
 }

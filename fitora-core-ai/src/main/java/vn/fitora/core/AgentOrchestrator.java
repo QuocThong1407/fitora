@@ -32,9 +32,11 @@ public class AgentOrchestrator {
         try {
             intent = classifier.classify(request, Set.copyOf(agentsByIntent.keySet()));
         } catch (RuntimeException e) {
+            if (request.deadline() != null && request.deadline().expired()) throw new RunDeadlineExceededException();
             return new AgentResponse("Xin lỗi, hiện mình chưa thể xử lý yêu cầu. Bạn hãy thử lại sau.",
-                    AgentResponseType.TEXT, Map.of(), Map.of("agent", "router"));
+                    AgentResponseType.TEXT, Map.of(), Map.of("agent", "router", "error", "classifier_failure"));
         }
+        if (request.deadline() != null && request.deadline().expired()) throw new RunDeadlineExceededException();
         Agent agent = intent == null ? null : agentsByIntent.get(intent);
         if (agent == null) {
             return new AgentResponse("Bạn muốn được tư vấn size hay gợi ý phối đồ?",

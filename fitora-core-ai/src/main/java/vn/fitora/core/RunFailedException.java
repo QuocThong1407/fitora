@@ -1,0 +1,15 @@
+package vn.fitora.core;
+
+import java.util.UUID;
+
+public final class RunFailedException extends RuntimeException {
+    private final UUID runId;
+    private final UUID conversationId;
+    public RunFailedException(UUID runId, UUID conversationId) {
+        super("Run failed");
+        this.runId = runId;
+        this.conversationId = conversationId;
+    }
+    public UUID runId() { return runId; }
+    public UUID conversationId() { return conversationId; }
+}

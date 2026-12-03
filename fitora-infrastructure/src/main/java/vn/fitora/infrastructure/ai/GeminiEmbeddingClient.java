@@ -19,12 +19,17 @@ public class GeminiEmbeddingClient implements EmbeddingClient {
 
     @Override
     public float[] embed(String text) {
+        return embedAttempt(text, java.time.Duration.ofSeconds(30));
+    }
+
+    @Override
+    public float[] embedAttempt(String text, java.time.Duration timeout) {
         ObjectNode body = mapper.createObjectNode();
         body.putObject("content").putArray("parts").addObject().put("text", text);
         body.put("outputDimensionality", DIMENSIONS);
 
         String response = GeminiHttp.post(
-                restClient, "/models/{model}:embedContent", model, mapper.writeValueAsString(body));
+                restClient, "/models/{model}:embedContent", model, mapper.writeValueAsString(body), timeout);
 
         JsonNode values = mapper.readTree(response).path("embedding").path("values");
         if (values.size() != DIMENSIONS) {

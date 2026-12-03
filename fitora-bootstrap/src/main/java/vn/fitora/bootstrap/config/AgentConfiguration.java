@@ -6,6 +6,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.annotation.Order;
+import org.springframework.beans.factory.annotation.Value;
+import java.time.Duration;
 import vn.fitora.core.Agent;
 import vn.fitora.core.AgentOrchestrator;
 import vn.fitora.core.EmbeddingClient;
@@ -13,6 +15,8 @@ import vn.fitora.core.LlmClient;
 import vn.fitora.core.IntentClassifier;
 import vn.fitora.core.ConversationService;
 import vn.fitora.core.ConversationStore;
+import vn.fitora.core.RunStore;
+import vn.fitora.core.RunObserver;
 import vn.fitora.fashion.StubAgent;
 import vn.fitora.fashion.FashionIntentClassifier;
 import vn.fitora.fashion.MockFashionIntentClassifier;
@@ -62,7 +66,8 @@ class AgentConfiguration {
     }
 
     @Bean
-    ConversationService conversationService(ConversationStore store, AgentOrchestrator orchestrator) {
-        return new ConversationService(store, orchestrator);
+    ConversationService conversationService(ConversationStore store, RunStore runs, AgentOrchestrator orchestrator, RunObserver observer,
+            @Value("${fitora.run.timeout:60s}") Duration timeout) {
+        return new ConversationService(store, runs, orchestrator, observer, timeout);
     }
 }

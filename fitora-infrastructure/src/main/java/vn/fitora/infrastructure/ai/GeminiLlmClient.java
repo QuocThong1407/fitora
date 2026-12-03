@@ -24,6 +24,11 @@ public class GeminiLlmClient implements LlmClient {
 
     @Override
     public String chat(List<Message> messages) {
+        return chatAttempt(messages, java.time.Duration.ofSeconds(30));
+    }
+
+    @Override
+    public String chatAttempt(List<Message> messages, java.time.Duration timeout) {
         ObjectNode body = mapper.createObjectNode();
         ArrayNode contents = body.putArray("contents");
         List<String> system = new ArrayList<>();
@@ -43,7 +48,7 @@ public class GeminiLlmClient implements LlmClient {
         }
 
         String response = GeminiHttp.post(
-                restClient, "/models/{model}:generateContent", model, mapper.writeValueAsString(body));
+                restClient, "/models/{model}:generateContent", model, mapper.writeValueAsString(body), timeout);
 
         StringBuilder text = new StringBuilder();
         for (JsonNode part : mapper.readTree(response).path("candidates").path(0).path("content").path("parts")) {

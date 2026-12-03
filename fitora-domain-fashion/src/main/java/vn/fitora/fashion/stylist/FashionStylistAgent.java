@@ -65,9 +65,9 @@ public class FashionStylistAgent implements Agent {
         List<RetrievedProduct> products;
         String raw;
         try {
-            float[] query = embeddings.embed(request.message());
+            float[] query = embeddings.embed(request.message(), request.deadline());
             products = retriever.search(query, ProductFilter.none(), TOP_K);
-            raw = llm.chat(buildMessages(request, products));
+            raw = llm.chat(buildMessages(request, products), request.deadline());
         } catch (RuntimeException e) {
             return fallback(Map.of("error", "upstream_failure"));
         }

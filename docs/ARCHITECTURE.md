@@ -2,7 +2,7 @@
 
 **Status:** Architecture baseline. The module structure and dependency rules follow the accepted foundation ADR. The execution and data flows below describe the MVP design. The [confirmed MVP decisions](#confirmed-mvp-decisions) define turn delivery, overlapping turns, and the evaluation topology.
 
-Use [CONTEXT.md](CONTEXT.md) for the project scope and objectives, [REQUIREMENTS.md](REQUIREMENTS.md) for required behavior and acceptance criteria, [ADR 0001](adr/0001-modular-monolith.md) for the foundation decision, and [PROJECT_STATUS.md](../PROJECT_STATUS.md) for implementation status. Repository workflow and verification commands are in [AGENTS.md](../AGENTS.md).
+Use [CONTEXT.md](CONTEXT.md) for scope, [REQUIREMENTS.md](REQUIREMENTS.md) for intended behavior, [DECISIONS.md](DECISIONS.md) for confirmed choices and open proposals, [ADR 0001](adr/0001-modular-monolith.md) for the foundation decision, and [PROJECT_STATUS.md](../PROJECT_STATUS.md) for implementation status. Repository workflow and verification commands are in [AGENTS.md](../AGENTS.md).
 
 ## Architecture Baseline
 
@@ -12,9 +12,11 @@ Use [CONTEXT.md](CONTEXT.md) for the project scope and objectives, [REQUIREMENTS
 | Modular monolith | The four modules run in one Spring Boot application. Bootstrap produces the executable JAR. Application modules communicate through Java calls in the same process. PostgreSQL and the live LLM provider are external dependencies. |
 | Hexagonal architecture | HTTP adapters call application use cases. Core and Fashion define outbound ports for capabilities they need. Infrastructure implements those ports. Bootstrap assembles the concrete application at startup. |
 
-The current repository contains the Maven structure, Spring Boot entry point, deny-by-default HTTP security, health endpoints, PostgreSQL configuration, Flyway migrations, and foundation tests. The public catalog search is implemented and backed by PostgreSQL. Agent routing and provider adapters are prototypes; the full runtime and protected workflow described below remain planned capabilities.
+The repository implements public catalog search, JWT authentication, measurement updates and owned conversation history, alongside the Spring Boot/PostgreSQL foundation. The current agent workflow is a prototype; the full runtime and streamed workflow described below remain planned capabilities.
 
-The current synchronous `POST /api/chat` prototype uses the Core intent registry to select Stylist or Fit Advisor. It persists conversations and text messages, checks ownership, bounds context and rejects overlapping turns within one instance. Gemini mode uses a Fashion LLM classifier. Default mock mode uses a limited deterministic keyword classifier, prioritizes size for mixed requests, and returns a simulated empty Stylist response. Mock embeddings do not measure semantic similarity, so mock results do not establish recommendation quality. An unclear or unregistered classification asks the caller to clarify; classifier failures return a safe reply. The Gemini classifier prompt instructs the model to prioritize size for combined requests, but the result depends on the model and has not been verified with a live provider. The full streamed workflow and persisted run lifecycle below are not yet implemented.
+The current synchronous `POST /api/chat` prototype uses the Core intent registry to select Stylist or Fit Advisor. It persists conversations, text messages and run states, checks ownership, bounds context and rejects overlapping turns within one instance. An admitted run has a configurable execution deadline, and model and embedding calls use a bounded retry policy; database operations are not yet individually bounded by the remaining deadline. Gemini mode uses a Fashion LLM classifier. Default mock mode uses a limited deterministic keyword classifier, prioritizes size for mixed requests, and returns a simulated empty Stylist response. Mock embeddings do not measure semantic similarity, so mock results do not establish recommendation quality. An unclear or unregistered classification asks the caller to clarify; classifier failures are recorded as failed runs and return a safe error. The Gemini classifier prompt instructs the model to prioritize size for combined requests, but the result depends on the model and has not been verified with a live provider. The full streamed workflow and tool execution limits below are not yet implemented.
+
+The prototype's busy guard is an in-memory map on one instance; it is not an instance-wide capacity limit or cross-replica lock. A classifier failure is now mapped to a failed run; other agents must surface technical failures through the internal error signal for reliable classification. User messages can remain without an assistant response after failure. History currently stores text, not structured agent response data.
 
 ## Module Boundaries
 
@@ -118,6 +120,19 @@ The concurrency design must prevent inconsistent message ordering or context whe
 - Require authorization on protected conversation, run, and tool access. The model's response is untrusted input to the runtime. Bootstrap exposes the [public read-only catalog search](catalog-search-design.md). The Stylist uses the Fashion lookup in process when its tool is implemented.
 - Keep credentials outside source control. Use sanitized client errors and diagnostic events. Logs and metric labels should avoid credentials and raw conversation content.
 
+## Observability Design — Proposed Boundaries
+
+The owner requested logging and monitoring as cross-cutting work beginning with run lifecycle, not a final-only task. Basic run logs and in-process counters/timers exist; Actuator still exposes only health. Metrics collection, dashboards and durable monitoring are not implemented.
+
+- Core should identify execution outcomes and provide the context needed for correlation without importing Spring or a particular telemetry SDK. Bootstrap and Infrastructure wire concrete instrumentation and adapt external calls. The precise interface and event model must be designed for a real use case, not added as an unused abstraction.
+- Correlate sanitized run, router, tool and provider diagnostics using appropriate identifiers in logs/traces. Avoid credentials, tokens, message text, measurements and raw provider payloads. Apply access and retention controls to telemetry.
+- Count admitted, rejected, completed, failed, timed-out and in-flight runs separately; measure run and dependency latency, and first-event, first-content and terminal latency once streaming exists. Distinguish valid clarification/no-match from technical failure. Do not attach per-user, per-conversation or per-run IDs as metric labels.
+- Protect management endpoints; validate any exporter and dashboard against the deployed configuration. Actuator/Micrometer, Prometheus, Grafana and tracing are candidates, not approved new services or dependencies. Collection, retention, alerting, sampling and precise metric definitions remain open.
+
+### Pattern Assessment — Proposed, Not Implemented by This Document
+
+Ports/adapters, startup registry and explicit state transitions fit the existing architecture. The synchronous prototype has an execution deadline and bounded model retries; bounded admission, per-database operation timeouts and tool budgets remain planned. Consider circuit breakers or separate bulkheads only after dependency failure and resource-isolation needs justify them. Queues, Redis, outbox, event sourcing and multi-instance coordination are deferred until a concrete requirement warrants a design and, where applicable, a new decision. None is required merely to claim scale.
+
 ## Deployment and Capacity
 
 The confirmed MVP evaluation topology uses one backend instance with PostgreSQL. The numeric workload and thresholds in [REQUIREMENTS.md](REQUIREMENTS.md#proposed-performance-baseline) remain provisional. The repository's Compose file currently starts PostgreSQL for local development. Deployment of the full application and its environment belongs in the deployment design.
@@ -148,4 +163,4 @@ See [ADR 0002](adr/0002-streaming-turns-and-single-instance-mvp.md) for the deci
 
 ## Remaining Design Decisions
 
-The provider and model, identity mechanism, stream framing, disconnect policy, interrupted-run recovery, and exact execution limits remain open in [REQUIREMENTS.md](REQUIREMENTS.md#open-decisions). The architecture defines their boundaries so each can be resolved in the relevant design. Record decisions that change the architecture in an ADR.
+The initial JWT identity mechanism is selected and implemented; production authentication hardening remains open. The live provider/model for the demonstration, stream framing, disconnect policy, run states and interrupted-run recovery, request retry/idempotency behavior, exact execution limits, telemetry tooling and operational thresholds remain open in [REQUIREMENTS.md](REQUIREMENTS.md#open-decisions). The architecture defines boundaries so each can be resolved at the appropriate slice. Record architecture-changing decisions in an ADR.
