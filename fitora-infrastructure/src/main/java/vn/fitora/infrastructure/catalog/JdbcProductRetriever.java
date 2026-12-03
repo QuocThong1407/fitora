@@ -5,6 +5,7 @@ import java.sql.Array;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import vn.fitora.core.EmbeddingClient;
@@ -15,10 +16,23 @@ import vn.fitora.fashion.catalog.RetrievedProduct;
 
 public class JdbcProductRetriever implements ProductRetriever {
 
+    public static final String TEXT_TABLE = "product_embeddings";
+    public static final String MULTIMODAL_TABLE = "product_embeddings_mm";
+    private static final Set<String> ALLOWED_TABLES = Set.of(TEXT_TABLE, MULTIMODAL_TABLE);
+
     private final JdbcTemplate jdbc;
+    private final String embeddingTable;
 
     public JdbcProductRetriever(JdbcTemplate jdbc) {
+        this(jdbc, TEXT_TABLE);
+    }
+
+    public JdbcProductRetriever(JdbcTemplate jdbc, String embeddingTable) {
+        if (!ALLOWED_TABLES.contains(embeddingTable)) {
+            throw new IllegalArgumentException("Unsupported embedding table: " + embeddingTable);
+        }
         this.jdbc = jdbc;
+        this.embeddingTable = embeddingTable;
     }
 
     @Override
@@ -36,10 +50,10 @@ public class JdbcProductRetriever implements ProductRetriever {
         StringBuilder sql = new StringBuilder("""
                 SELECT p.id, p.name, p.category, p.gender, p.description, p.style_tags, p.price,
                        1 - (e.embedding <=> ?::public.vector) AS score
-                FROM fashion.product_embeddings e
+                FROM fashion.%s e
                 JOIN fashion.products p ON p.id = e.product_id
                 WHERE 1 = 1
-                """);
+                """.formatted(embeddingTable));
         List<Object> args = new ArrayList<>();
         args.add(vector);
 

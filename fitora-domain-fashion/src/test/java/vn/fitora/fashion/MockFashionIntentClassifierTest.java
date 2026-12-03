@@ -1,3 +1,4 @@
+// fitora-domain-fashion/src/test/java/vn/fitora/fashion/MockFashionIntentClassifierTest.java
 package vn.fitora.fashion;
 
 import java.util.Set;
@@ -14,14 +15,16 @@ class MockFashionIntentClassifierTest {
     private final MockFashionIntentClassifier classifier = new MockFashionIntentClassifier();
     private final Set<String> intents = Set.of("size_advice", "outfit_suggestion");
 
-    @Test void routesKnownRequestsAndPrioritizesSize() {
+    @Test
+    void routesKnownRequestsAndPrioritizesSize() {
         assertThat(classify("Tư vấn size áo giúp tôi")).isEqualTo("size_advice");
         assertThat(classify("Gợi ý phối đồ đi chơi")).isEqualTo("outfit_suggestion");
         assertThat(classify("Phối đồ và tư vấn size")).isEqualTo("size_advice");
         assertThat(classify("Xin chào")).isEqualTo("unknown");
     }
 
-    @Test void usesEarlierUserIntentForAnUnclearFollowUp() {
+    @Test
+    void usesEarlierUserIntentForAnUnclearFollowUp() {
         UUID user = UUID.randomUUID(), session = UUID.randomUUID();
         var context = new ConversationContext(session, user, List.of(
                 new Message(MessageRole.USER, "Gợi ý phối đồ", null),
@@ -31,7 +34,23 @@ class MockFashionIntentClassifierTest {
                 .isEqualTo("outfit_suggestion");
     }
 
+    @Test
+    void imageGoesToVisualSearchWhenRegistered() {
+        var withImage = new AgentRequest(UUID.randomUUID(), UUID.randomUUID(), "Tư vấn size áo", null,
+                List.of(new float[768]));
+        assertThat(classifier.classify(withImage, Set.of("size_advice", "visual_search")))
+                .isEqualTo("visual_search");
+    }
+
+    @Test
+    void imageIsIgnoredWhenVisualSearchNotRegistered() {
+        var withImage = new AgentRequest(UUID.randomUUID(), UUID.randomUUID(), "Tư vấn size áo", null,
+                List.of(new float[768]));
+        assertThat(classifier.classify(withImage, intents)).isEqualTo("size_advice");
+    }
+
     private String classify(String message) {
-        return classifier.classify(new AgentRequest(UUID.randomUUID(), UUID.randomUUID(), message, null, null), intents);
+        return classifier.classify(new AgentRequest(UUID.randomUUID(), UUID.randomUUID(), message, null, null),
+                intents);
     }
 }

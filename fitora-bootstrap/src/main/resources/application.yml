@@ -23,6 +23,11 @@ spring:
   sql:
     init:
       mode: never
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+      file-size-threshold: 10MB
   web:
     error:
       include-message: never
@@ -51,5 +56,6 @@ fitora:
       base-url: https://generativelanguage.googleapis.com/v1beta
       model: gemini-3.5-flash-lite
       embedding-model: gemini-embedding-001
+      multimodal-model: gemini-embedding-2
   security:
     jwt-secret: ${FITORA_JWT_SECRET:}

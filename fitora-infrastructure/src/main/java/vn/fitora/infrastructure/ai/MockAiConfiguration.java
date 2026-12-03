@@ -19,4 +19,9 @@ class MockAiConfiguration {
     EmbeddingClient embeddingClient() {
         return new MockEmbeddingClient();
     }
+
+    @Bean
+    ImageEmbedder imageEmbedder() {
+        return new MockImageEmbedder();
+    }
 }

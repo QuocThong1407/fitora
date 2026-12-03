@@ -462,6 +462,82 @@ paths:
                       code: { const: RUN_TIMED_OUT }
                       runId: { type: string, format: uuid }
                       sessionId: { type: string, format: uuid }
+  /api/chat/image:
+    post:
+      tags: [Chat]
+      operationId: chatWithImage
+      summary: Find catalog products similar to an uploaded image
+      security:
+        - BearerAuth: []
+      description: |
+        Upload one JPEG, PNG or WebP image (at most 5 MB) as multipart/form-data.
+        The image is converted to a vector in memory and is never stored.
+        Message is optional. Only products in the shop catalog are searched.
+        Finding no similar product is a normal 200 reply with an empty data object.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image: { type: string, format: binary }
+                message: { type: string, maxLength: 4000 }
+                sessionId: { type: string, format: uuid }
+                requestId: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Agent reply saved successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sessionId, runId, agent, reply, data]
+                properties:
+                  sessionId: { type: string, format: uuid }
+                  runId: { type: string, format: uuid }
+                  agent: { type: string }
+                  reply: { type: string }
+                  data: { type: object, additionalProperties: true }
+        '400':
+          description: Missing image, unsupported image type, or invalid message.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, message]
+                properties:
+                  code: { type: string, enum: [IMAGE_REQUIRED, IMAGE_UNSUPPORTED_TYPE, VALIDATION_ERROR, MALFORMED_REQUEST] }
+                  message: { type: string }
+        '401': { description: Authentication required. }
+        '413':
+          description: Image is larger than 5 MB.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, message]
+                properties:
+                  code: { const: IMAGE_TOO_LARGE }
+                  message: { type: string }
+        '503':
+          description: Image could not be processed, agent processing failed, or run capacity is exhausted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, message]
+                properties:
+                  code: { const: IMAGE_EMBEDDING_FAILED }
+                  message: { type: string }
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - properties:
+                      status: { const: 503 }
+                      code: { enum: [RUN_FAILED, RUN_OVERLOADED] }
   /api/catalog/products:
     get:
       tags: [Catalog]
