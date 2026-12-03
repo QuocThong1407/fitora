@@ -4,8 +4,10 @@ package vn.fitora.infrastructure.stylist;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
+import vn.fitora.fashion.catalog.Gender;
 import vn.fitora.fashion.stylist.StylistProfileProvider;
 
 /** Chỉ đọc fashion.user_profiles và mô tả thành chữ cho prompt. */
@@ -38,6 +40,16 @@ public class JdbcStylistProfileProvider implements StylistProfileProvider {
                         rs.getBigDecimal("waist_cm"),
                         rs.getBigDecimal("hip_cm")),
                 userId).stream().findFirst().map(JdbcStylistProfileProvider::format).orElse(null);
+    }
+
+    @Override
+    public Gender gender(UUID userId) {
+        if (userId == null) {
+            return null;
+        }
+        return jdbc.query("SELECT gender FROM fashion.user_profiles WHERE user_id = ?",
+                (rs, rowNum) -> rs.getString("gender"), userId)
+                .stream().filter(Objects::nonNull).findFirst().map(Gender::valueOf).orElse(null);
     }
 
     static String format(Row row) {

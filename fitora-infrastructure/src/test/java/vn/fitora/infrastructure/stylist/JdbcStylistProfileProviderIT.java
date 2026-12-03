@@ -14,6 +14,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
+import vn.fitora.fashion.catalog.Gender;
 
 @Testcontainers
 class JdbcStylistProfileProviderIT {
@@ -25,6 +26,7 @@ class JdbcStylistProfileProviderIT {
     private static JdbcStylistProfileProvider provider;
     private static UUID profileUser;
     private static UUID noProfileUser;
+    private static UUID noGenderUser;
 
     @BeforeAll
     static void setUp() {
@@ -40,6 +42,8 @@ class JdbcStylistProfileProviderIT {
                 VALUES (?, 'MALE', 'casual', 170.0, 76.5)
                 """, profileUser);
 
+        noGenderUser = insertUser(jdbc, "nogender@test.vn");
+        jdbc.update("INSERT INTO fashion.user_profiles (user_id) VALUES (?)", noGenderUser);
         provider = new JdbcStylistProfileProvider(jdbc);
     }
 
@@ -53,6 +57,14 @@ class JdbcStylistProfileProviderIT {
     void returnsNullWithoutProfile() {
         assertThat(provider.describe(noProfileUser)).isNull();
         assertThat(provider.describe(null)).isNull();
+    }
+
+    @Test
+    void readsGender() {
+        assertThat(provider.gender(profileUser)).isEqualTo(Gender.MALE);
+        assertThat(provider.gender(noGenderUser)).isNull();
+        assertThat(provider.gender(noProfileUser)).isNull();
+        assertThat(provider.gender(null)).isNull();
     }
 
     private static UUID insertUser(JdbcTemplate jdbc, String email) {

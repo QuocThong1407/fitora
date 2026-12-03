@@ -19,6 +19,7 @@ import vn.fitora.core.EmbeddingClient;
 import vn.fitora.core.LlmClient;
 import vn.fitora.core.Message;
 import vn.fitora.core.MessageRole;
+import vn.fitora.fashion.catalog.Gender;
 import vn.fitora.fashion.catalog.ProductFilter;
 import vn.fitora.fashion.catalog.ProductRetriever;
 import vn.fitora.fashion.catalog.RetrievedProduct;
@@ -66,7 +67,7 @@ public class FashionStylistAgent implements Agent {
         String raw;
         try {
             float[] query = embeddings.embed(request.message(), request.deadline());
-            products = retriever.search(query, ProductFilter.none(), TOP_K);
+            products = retriever.search(query, filterFor(request.userId()), TOP_K);
             raw = llm.chat(buildMessages(request, products), request.deadline());
         } catch (RuntimeException e) {
             return fallback(Map.of("error", "upstream_failure"));
@@ -79,6 +80,11 @@ public class FashionStylistAgent implements Agent {
         } catch (RuntimeException e) {
             return fallback(Map.of("error", "invalid_llm_output", "retrieved", products.size()));
         }
+    }
+
+    private ProductFilter filterFor(UUID userId) {
+        Gender gender = profiles.gender(userId);
+        return gender == null ? ProductFilter.none() : new ProductFilter(gender, null, null, List.of());
     }
 
     private List<Message> buildMessages(AgentRequest request, List<RetrievedProduct> products) {

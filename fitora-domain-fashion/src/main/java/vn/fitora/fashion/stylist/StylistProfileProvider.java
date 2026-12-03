@@ -2,6 +2,7 @@
 package vn.fitora.fashion.stylist;
 
 import java.util.UUID;
+import vn.fitora.fashion.catalog.Gender;
 
 /**
  * Mô tả hồ sơ người dùng (giới tính, chiều cao, cân nặng, style) để chèn vào
@@ -12,4 +13,9 @@ public interface StylistProfileProvider {
     StylistProfileProvider NONE = userId -> null;
 
     String describe(UUID userId);
+
+    /** Giới tính dùng để lọc sản phẩm; null nghĩa là không lọc. */
+    default Gender gender(UUID userId) {
+        return null;
+    }
 }

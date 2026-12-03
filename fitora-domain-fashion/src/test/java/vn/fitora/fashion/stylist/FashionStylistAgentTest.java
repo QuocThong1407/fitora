@@ -9,6 +9,7 @@ import vn.fitora.core.AgentResponse;
 import vn.fitora.core.EmbeddingClient;
 import vn.fitora.core.LlmClient;
 import vn.fitora.fashion.catalog.Gender;
+import vn.fitora.fashion.catalog.ProductFilter;
 import vn.fitora.fashion.catalog.ProductRetriever;
 import vn.fitora.fashion.catalog.RetrievedProduct;
 
@@ -90,6 +91,38 @@ class FashionStylistAgentTest {
 
         assertThat(r.text()).isEqualTo(FashionStylistAgent.FALLBACK_TEXT);
         assertThat(r.metadata()).containsEntry("error", "upstream_failure");
+    }
+
+    @Test
+    void filtersByProfileGender() {
+        assertThat(searchFilter(Gender.MALE).gender()).isEqualTo(Gender.MALE);
+    }
+
+    @Test
+    void noFilterWithoutGender() {
+        assertThat(searchFilter(null)).isEqualTo(ProductFilter.none());
+    }
+
+    private ProductFilter searchFilter(Gender gender) {
+        ProductFilter[] captured = new ProductFilter[1];
+        ProductRetriever spy = (q, f, k) -> {
+            captured[0] = f;
+            return List.of();
+        };
+        StylistProfileProvider profile = new StylistProfileProvider() {
+            @Override
+            public String describe(UUID userId) {
+                return null;
+            }
+
+            @Override
+            public Gender gender(UUID userId) {
+                return gender;
+            }
+        };
+        new FashionStylistAgent(messages -> "{\"message\":\"Ok\",\"outfit\":[]}", embeddings, spy, profile)
+                .handle(new AgentRequest(UUID.randomUUID(), UUID.randomUUID(), "x", null, null));
+        return captured[0];
     }
 
     @Test
