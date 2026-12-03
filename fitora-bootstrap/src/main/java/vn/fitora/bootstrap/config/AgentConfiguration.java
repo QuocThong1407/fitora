@@ -27,14 +27,22 @@ import vn.fitora.fashion.fit.MeasurementProvider;
 import vn.fitora.fashion.fit.SizeChartProvider;
 import vn.fitora.fashion.stylist.FashionStylistAgent;
 import vn.fitora.fashion.stylist.StylistProfileProvider;
+import vn.fitora.infrastructure.stylist.JdbcStylistProfileProvider;
+import org.springframework.jdbc.core.JdbcTemplate;
 import vn.fitora.fashion.visual.VisualSearchAgent;
 
 @Configuration(proxyBeanMethods = false)
 class AgentConfiguration {
     @Bean
+    StylistProfileProvider stylistProfileProvider(JdbcTemplate jdbc) {
+        return new JdbcStylistProfileProvider(jdbc);
+    }
+
+    @Bean
     @Order(1)
-    Agent fashionStylistAgent(LlmClient llm, EmbeddingClient embeddings, ProductRetriever retriever) {
-        return new FashionStylistAgent(llm, embeddings, retriever, StylistProfileProvider.NONE);
+    Agent fashionStylistAgent(LlmClient llm, EmbeddingClient embeddings, ProductRetriever retriever,
+            StylistProfileProvider profiles) {
+        return new FashionStylistAgent(llm, embeddings, retriever, profiles);
     }
 
     @Bean
