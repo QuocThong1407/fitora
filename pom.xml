@@ -19,6 +19,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <archunit.version>1.4.1</archunit.version>
+        <jacoco.version>0.8.16</jacoco.version>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -52,6 +53,15 @@
                 <artifactId>maven-failsafe-plugin</artifactId>
                 <executions>
                     <execution><goals><goal>integration-test</goal><goal>verify</goal></goals></execution>
+                </executions>
+            </plugin>
+                    <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <executions>
+                    <execution><id>jacoco-agent</id><goals><goal>prepare-agent</goal></goals></execution>
+                    <execution><id>jacoco-report</id><phase>verify</phase><goals><goal>report</goal></goals></execution>
                 </executions>
             </plugin>
         </plugins>
