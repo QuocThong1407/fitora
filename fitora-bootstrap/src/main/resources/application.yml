@@ -1,4 +1,4 @@
-﻿# fitora-bootstrap/src/main/resources/application.yml
+# fitora-bootstrap/src/main/resources/application.yml
 spring:
   application:
     name: fitora-backend
@@ -46,9 +46,11 @@ management:
       probes:
         enabled: true
 fitora:
+  instance-id: ${FITORA_INSTANCE_ID:default}
   run:
     timeout: ${FITORA_RUN_TIMEOUT:60s}
     capacity: ${FITORA_RUN_CAPACITY:10}
+    lease: ${FITORA_RUN_LEASE:2m}
   llm:
     provider: ${FITORA_LLM_PROVIDER:mock}
     gemini:

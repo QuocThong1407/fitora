@@ -35,10 +35,13 @@ class JdbcConversationStoreIT {
         jdbc.update("INSERT INTO agent.runs(id,conversation_id,status) VALUES (?,?,'RUNNING')", run, session);
         Flyway.configure().dataSource(old).load().migrate();
         var store = new JdbcConversationStore(jdbc, new TransactionTemplate(new DataSourceTransactionManager(old)));
-        store.timeout(owner, session, run);
-        assertThat(store.find(owner, run).orElseThrow().status()).isEqualTo("TIMED_OUT");
-        assertThatThrownBy(() -> store.complete(owner, session, run, "agent", "late")).isInstanceOf(IllegalStateException.class);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM agent.messages WHERE conversation_id=?", Integer.class, session)).isZero();
+        assertThat(store.find(owner, run).orElseThrow().status()).isEqualTo("INTERRUPTED");
+        UUID fresh = UUID.randomUUID();
+        store.begin(owner, session, fresh, false, "again", 20);
+        store.timeout(owner, session, fresh);
+        assertThat(store.find(owner, fresh).orElseThrow().status()).isEqualTo("TIMED_OUT");
+        assertThatThrownBy(() -> store.complete(owner, session, fresh, "agent", "late")).isInstanceOf(IllegalStateException.class);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM agent.messages WHERE conversation_id=? AND role='ASSISTANT'", Integer.class, session)).isZero();
     }
 
     @Test void upgradesExistingMessagesInChronologicalOrder() {
