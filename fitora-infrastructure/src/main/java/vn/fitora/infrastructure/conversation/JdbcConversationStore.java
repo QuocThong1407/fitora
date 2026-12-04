@@ -12,6 +12,10 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.dao.DataAccessException;
+import org.springframework.transaction.TransactionException;
+import java.util.function.Supplier;
+import vn.fitora.core.RunPersistenceException;
 import vn.fitora.core.ConversationException;
 import vn.fitora.core.ConversationStore;
 import vn.fitora.core.Message;
@@ -25,31 +29,59 @@ public final class JdbcConversationStore implements ConversationStore, RunStore 
     private final TransactionTemplate transactions;
     private final String instanceId;
     private final Duration lease;
+    private final long statementMillis;
+    private final long lockMillis;
 
     public JdbcConversationStore(JdbcTemplate jdbc, TransactionTemplate transactions) {
-        this(jdbc, transactions, "default", Duration.ofMinutes(2));
+        this(jdbc, transactions, "default", Duration.ofMinutes(2), 3000, 1000);
+    }
+
+    public JdbcConversationStore(JdbcTemplate jdbc, TransactionTemplate transactions,
+            String instanceId, Duration lease) {
+        this(jdbc, transactions, instanceId, lease, 3000, 1000);
+    }
+
+    public JdbcConversationStore(JdbcTemplate jdbc, TransactionTemplate transactions, long statementMillis, long lockMillis) {
+        this(jdbc, transactions, "default", Duration.ofMinutes(2), statementMillis, lockMillis);
     }
 
     @Autowired
     public JdbcConversationStore(JdbcTemplate jdbc, TransactionTemplate transactions,
             @Value("${fitora.instance-id:default}") String instanceId,
-            @Value("${fitora.run.lease:2m}") Duration lease) {
+            @Value("${fitora.run.lease:2m}") Duration lease,
+            @Value("${fitora.run.db.statement-timeout-ms:3000}") long statementMillis,
+            @Value("${fitora.run.db.lock-timeout-ms:1000}") long lockMillis) {
         this.jdbc = jdbc;
         this.transactions = transactions;
         this.instanceId = instanceId;
         this.lease = lease;
+        if (statementMillis < 1 || lockMillis < 1) throw new IllegalArgumentException("Database timeouts must be positive");
+        this.statementMillis = statementMillis;
+        this.lockMillis = lockMillis;
+    }
+
+    private <T> T bounded(UUID run, UUID conversation, Supplier<T> operation) {
+        try {
+            return transactions.execute(status -> {
+                jdbc.queryForObject("SELECT set_config('statement_timeout', ?, true)", String.class, statementMillis + "ms");
+                jdbc.queryForObject("SELECT set_config('lock_timeout', ?, true)", String.class, lockMillis + "ms");
+                return operation.get();
+            });
+        } catch (DataAccessException | TransactionException ex) {
+            throw new RunPersistenceException(run, conversation, ex);
+        }
     }
 
     @Override
     public void verifyAccess(UUID userId, UUID sessionId) {
-        Boolean exists = jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM agent.conversations WHERE id = ? AND user_id = ?)",
-                Boolean.class, sessionId, userId);
+        Boolean exists = bounded(null, sessionId, () -> jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM agent.conversations WHERE id = ? AND user_id = ?)",
+                Boolean.class, sessionId, userId));
         if (!Boolean.TRUE.equals(exists)) throw new ConversationException(ConversationException.Reason.NOT_FOUND);
     }
 
     @Override
     public List<Message> begin(UUID userId, UUID sessionId, boolean create, String message, int limit) {
-        return transactions.execute(status -> {
+        return bounded(null, sessionId, () -> {
             if (create) {
                 int created = jdbc.update("""
                         INSERT INTO agent.conversations (id, user_id)
@@ -92,7 +124,7 @@ public final class JdbcConversationStore implements ConversationStore, RunStore 
     @Override
     public List<Message> begin(UUID user, UUID conversation, UUID run, boolean create, String message, int limit,
                                UUID requestId, String requestHash) {
-        return transactions.execute(status -> {
+        return bounded(run, conversation, () -> {
             List<Message> history = begin(user, conversation, create, message, limit);
             sweepStale(conversation);
             try {
@@ -111,20 +143,21 @@ public final class JdbcConversationStore implements ConversationStore, RunStore 
 
     @Override
     public void complete(UUID user, UUID conversation, UUID run, String agent, String message) {
-        transactions.executeWithoutResult(status -> {
+        bounded(run, conversation, () -> {
             insert(user, conversation, "ASSISTANT", message);
             finish(user, conversation, run, "COMPLETED", agent, null);
+            return null;
         });
     }
 
     @Override
     public void fail(UUID user, UUID conversation, UUID run, String agent, String errorCode) {
-        transactions.executeWithoutResult(status -> finish(user, conversation, run, "FAILED", agent, errorCode));
+        bounded(run, conversation, () -> { finish(user, conversation, run, "FAILED", agent, errorCode); return null; });
     }
 
     @Override
     public void timeout(UUID user, UUID conversation, UUID run) {
-        transactions.executeWithoutResult(status -> finish(user, conversation, run, "TIMED_OUT", null, "RUN_TIMED_OUT"));
+        bounded(run, conversation, () -> { finish(user, conversation, run, "TIMED_OUT", null, "RUN_TIMED_OUT"); return null; });
     }
 
     private void finish(UUID user, UUID conversation, UUID run, String result, String agent, String errorCode) {
@@ -138,7 +171,7 @@ public final class JdbcConversationStore implements ConversationStore, RunStore 
 
     @Override
     public Optional<Run> find(UUID user, UUID run) {
-        return jdbc.query("""
+        return bounded(run, null, () -> jdbc.query("""
                 SELECT r.id, r.conversation_id, r.status, r.agent_name, r.error_code, r.started_at, r.finished_at
                 FROM agent.runs r JOIN agent.conversations c ON c.id=r.conversation_id
                 WHERE r.id=? AND c.user_id=?
@@ -147,12 +180,12 @@ public final class JdbcConversationStore implements ConversationStore, RunStore 
                     return new Run(rs.getObject("id", UUID.class), rs.getObject("conversation_id", UUID.class),
                             rs.getString("status"), rs.getString("agent_name"), rs.getString("error_code"),
                             rs.getTimestamp("started_at").toInstant(), finished == null ? null : finished.toInstant());
-                }, run, user).stream().findFirst();
+                }, run, user).stream().findFirst());
     }
 
     @Override
     public Optional<RequestMatch> findRequest(UUID user, UUID requestId) {
-        return jdbc.query("""
+        return bounded(null, null, () -> jdbc.query("""
                 SELECT r.id, r.conversation_id, r.status, r.agent_name, r.error_code, r.started_at, r.finished_at, q.request_hash
                 FROM agent.run_requests q JOIN agent.runs r ON r.id=q.run_id
                 JOIN agent.conversations c ON c.id=r.conversation_id
@@ -163,7 +196,7 @@ public final class JdbcConversationStore implements ConversationStore, RunStore 
                             rs.getString("status"), rs.getString("agent_name"), rs.getString("error_code"),
                             rs.getTimestamp("started_at").toInstant(), finished == null ? null : finished.toInstant());
                     return new RequestMatch(run, rs.getString("request_hash"));
-                }, user, requestId, user).stream().findFirst();
+                }, user, requestId, user).stream().findFirst());
     }
 
     @Override

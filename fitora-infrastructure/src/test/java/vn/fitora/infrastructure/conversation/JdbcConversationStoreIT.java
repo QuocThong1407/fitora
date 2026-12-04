@@ -22,6 +22,77 @@ class JdbcConversationStoreIT {
     @Container static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(
             DockerImageName.parse("pgvector/pgvector:pg16").asCompatibleSubstituteFor("postgres"));
 
+    @Test void slowStatementRollsBackRunAndConversation() {
+        DataSource admin = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        new JdbcTemplate(admin).execute("CREATE DATABASE run_statement_timeout");
+        String url = POSTGRES.getJdbcUrl().replace("/" + POSTGRES.getDatabaseName(), "/run_statement_timeout");
+        DataSource ds = new DriverManagerDataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword());
+        Flyway.configure().dataSource(ds).load().migrate();
+        JdbcTemplate jdbc = new JdbcTemplate(ds);
+        UUID owner = UUID.randomUUID(), session = UUID.randomUUID(), run = UUID.randomUUID();
+        jdbc.update("INSERT INTO agent.users(id,email,password_hash) VALUES (?, ?, 'x')", owner, owner + "@example.invalid");
+        jdbc.execute("CREATE FUNCTION agent.slow_test() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_sleep(1); RETURN NEW; END $$");
+        jdbc.execute("CREATE TRIGGER slow_test BEFORE INSERT ON agent.messages FOR EACH ROW EXECUTE FUNCTION agent.slow_test()");
+        var store = new JdbcConversationStore(jdbc, new TransactionTemplate(new DataSourceTransactionManager(ds)), 200, 100);
+        assertThatThrownBy(() -> store.begin(owner, session, run, true, "hello", 20))
+                .isInstanceOf(vn.fitora.core.RunPersistenceException.class);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM agent.conversations WHERE id=?", Integer.class, session)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM agent.runs WHERE id=?", Integer.class, run)).isZero();
+    }
+
+    @Test void failureReportedAfterCommitLeavesOutcomeDiscoverable() {
+        DataSource admin = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        new JdbcTemplate(admin).execute("CREATE DATABASE run_commit_unknown");
+        String url = POSTGRES.getJdbcUrl().replace("/" + POSTGRES.getDatabaseName(), "/run_commit_unknown");
+        DataSource ds = new DriverManagerDataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword());
+        Flyway.configure().dataSource(ds).load().migrate();
+        JdbcTemplate jdbc = new JdbcTemplate(ds);
+        UUID owner = UUID.randomUUID(), session = UUID.randomUUID(), run = UUID.randomUUID();
+        jdbc.update("INSERT INTO agent.users(id,email,password_hash) VALUES (?, ?, 'x')", owner, owner + "@example.invalid");
+        var manager = new DataSourceTransactionManager(ds);
+        var normal = new JdbcConversationStore(jdbc, new TransactionTemplate(manager));
+        normal.begin(owner, session, run, true, "hello", 20);
+        var simulateLostAck = new TransactionTemplate(manager) {
+            @Override public <T> T execute(org.springframework.transaction.support.TransactionCallback<T> callback) {
+                super.execute(callback);
+                throw new org.springframework.transaction.TransactionSystemException("simulated lost commit acknowledgement");
+            }
+        };
+        var ambiguous = new JdbcConversationStore(jdbc, simulateLostAck);
+        assertThatThrownBy(() -> ambiguous.complete(owner, session, run, "agent", "answer"))
+                .isInstanceOf(vn.fitora.core.RunPersistenceException.class);
+        assertThat(normal.find(owner, run).orElseThrow().status()).isEqualTo("COMPLETED");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM agent.messages WHERE conversation_id=? AND role='ASSISTANT'", Integer.class, session)).isEqualTo(1);
+    }
+
+    @Test void lockedRunTimesOutAndRollsBackAssistantMessage() throws Exception {
+        DataSource admin = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        new JdbcTemplate(admin).execute("CREATE DATABASE run_lock_timeout");
+        String url = POSTGRES.getJdbcUrl().replace("/" + POSTGRES.getDatabaseName(), "/run_lock_timeout");
+        DataSource ds = new DriverManagerDataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword());
+        Flyway.configure().dataSource(ds).load().migrate();
+        JdbcTemplate jdbc = new JdbcTemplate(ds);
+        UUID owner = UUID.randomUUID(), session = UUID.randomUUID(), run = UUID.randomUUID();
+        jdbc.update("INSERT INTO agent.users(id,email,password_hash) VALUES (?, ?, 'x')", owner, owner + "@example.invalid");
+        var store = new JdbcConversationStore(jdbc, new TransactionTemplate(new DataSourceTransactionManager(ds)), 3000, 200);
+        store.begin(owner, session, run, true, "first", 20);
+        try (var connection = ds.getConnection()) {
+            connection.setAutoCommit(false);
+            try (var statement = connection.prepareStatement("SELECT id FROM agent.runs WHERE id=? FOR UPDATE")) {
+                statement.setObject(1, run);
+                statement.executeQuery();
+            }
+            assertThatThrownBy(() -> store.complete(owner, session, run, "agent", "answer"))
+                    .isInstanceOf(vn.fitora.core.RunPersistenceException.class);
+            connection.rollback();
+        }
+        assertThat(store.find(owner, run).orElseThrow().status()).isEqualTo("RUNNING");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM agent.messages WHERE conversation_id=?", Integer.class, session)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SHOW lock_timeout", String.class)).isEqualTo("0");
+        store.complete(owner, session, run, "agent", "answer");
+        assertThat(store.find(owner, run).orElseThrow().status()).isEqualTo("COMPLETED");
+    }
+
     @Test void upgradesV10RunsAndRejectsLateCompletionAfterTimeout() {
         DataSource adminDs = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
         new JdbcTemplate(adminDs).execute("CREATE DATABASE run_timeout_upgrade");

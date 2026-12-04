@@ -51,6 +51,9 @@ fitora:
     timeout: ${FITORA_RUN_TIMEOUT:60s}
     capacity: ${FITORA_RUN_CAPACITY:10}
     lease: ${FITORA_RUN_LEASE:2m}
+    db:
+      statement-timeout-ms: ${FITORA_RUN_DB_STATEMENT_TIMEOUT_MS:3000}
+      lock-timeout-ms: ${FITORA_RUN_DB_LOCK_TIMEOUT_MS:1000}
   llm:
     provider: ${FITORA_LLM_PROVIDER:mock}
     gemini:
