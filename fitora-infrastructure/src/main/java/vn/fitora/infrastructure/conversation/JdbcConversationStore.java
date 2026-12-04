@@ -5,6 +5,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.Optional;
+import java.time.Duration;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -19,10 +23,21 @@ import vn.fitora.core.RequestKeyConflict;
 public final class JdbcConversationStore implements ConversationStore, RunStore {
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
+    private final String instanceId;
+    private final Duration lease;
 
     public JdbcConversationStore(JdbcTemplate jdbc, TransactionTemplate transactions) {
+        this(jdbc, transactions, "default", Duration.ofMinutes(2));
+    }
+
+    @Autowired
+    public JdbcConversationStore(JdbcTemplate jdbc, TransactionTemplate transactions,
+            @Value("${fitora.instance-id:default}") String instanceId,
+            @Value("${fitora.run.lease:2m}") Duration lease) {
         this.jdbc = jdbc;
         this.transactions = transactions;
+        this.instanceId = instanceId;
+        this.lease = lease;
     }
 
     @Override
@@ -79,7 +94,13 @@ public final class JdbcConversationStore implements ConversationStore, RunStore 
                                UUID requestId, String requestHash) {
         return transactions.execute(status -> {
             List<Message> history = begin(user, conversation, create, message, limit);
-            jdbc.update("INSERT INTO agent.runs(id, conversation_id, status) VALUES (?, ?, 'RUNNING')", run, conversation);
+            sweepStale(conversation);
+            try {
+                jdbc.update("INSERT INTO agent.runs(id, conversation_id, status, instance_id) VALUES (?, ?, 'RUNNING', ?)",
+                        run, conversation, instanceId);
+            } catch (DuplicateKeyException busy) {
+                throw new ConversationException(ConversationException.Reason.BUSY);
+            }
             if (requestId != null && jdbc.update("""
                     INSERT INTO agent.run_requests(user_id, request_id, request_hash, run_id)
                     VALUES (?, ?, ?, ?) ON CONFLICT (user_id, request_id) DO NOTHING
@@ -147,6 +168,12 @@ public final class JdbcConversationStore implements ConversationStore, RunStore 
 
     @Override
     public int interruptRunning() {
-        return jdbc.update("UPDATE agent.runs SET status='INTERRUPTED', error_code='APPLICATION_INTERRUPTED', finished_at=now() WHERE status='RUNNING'");
+        return jdbc.update("UPDATE agent.runs SET status='INTERRUPTED', error_code='APPLICATION_INTERRUPTED', finished_at=now() WHERE status='RUNNING' AND (instance_id = ? OR instance_id IS NULL)", instanceId);
+    }
+
+    /** Frees a conversation whose owning instance died: its RUNNING run outlived the lease. */
+    private void sweepStale(UUID conversation) {
+        jdbc.update("UPDATE agent.runs SET status='INTERRUPTED', error_code='LEASE_EXPIRED', finished_at=now() WHERE conversation_id=? AND status='RUNNING' AND started_at < now() - make_interval(secs => ?)",
+                conversation, (double) lease.toSeconds());
     }
 }
