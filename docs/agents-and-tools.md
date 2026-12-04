@@ -8,7 +8,7 @@ Nguồn: đọc code trên `develop` (AgentConfiguration, AgentOrchestrator, 3 a
 | Order | Bean | name() | Intent | Chủ sở hữu | Trạng thái |
 |---|---|---|---|---|---|
 | 1 | fashionStylistAgent | fashion-stylist | outfit_suggestion | Chuyễn | Thật |
-| 2 | stubAgent | stub-agent | general | Thông | Giả, trả câu cố định |
+| 2 | stubAgent | stub-agent | general | Chuyễn | Giả, trả câu cố định; không có đường tới (code chết) |
 | 3 | fitAdvisorAgent | fit-advisor | size_advice | Chuyễn | Thật |
 | 4 | visualSearchAgent | visual-search | visual_search | Chuyễn | Thật |
 
@@ -23,7 +23,7 @@ Ba agent thật, một stub. Intent trùng nhau làm ứng dụng lỗi khi kh�
    - Mock: `MockFashionIntentClassifier` dùng từ khóa, chỉ để demo local.
 3. Intent `unknown` hoặc không có agent: trả câu hỏi làm rõ (agent = router).
 4. Classifier ném lỗi: trả metadata `error=classifier_failure`, ConversationService đánh dấu run FAILED (503).
-5. Intent `general` hiện không classifier nào trả ra, nên StubAgent chỉ chạy nếu có đường khác gọi tới (chưa kiểm chứng).
+5. Intent `general` hiện không classifier nào trả ra, nên StubAgent không có đường tới (đã kiểm chứng bằng tìm chuỗi "general" trong code: chỉ khai báo trong StubAgent).
 
 ## 3. Chi tiết từng agent
 
@@ -40,7 +40,7 @@ Visual Search nhận embedding ảnh từ đính kèm, không gọi LLM.
 | Port | Module định nghĩa | Cài đặt | Dùng bởi |
 |---|---|---|---|
 | ProductRetriever | fashion.catalog | JdbcProductRetriever (pgvector) | Stylist, Fit, Visual |
-| ProductCatalogRepository | fashion.catalog | PostgresProductCatalogRepository | API Catalog (Thông) |
+| ProductCatalogRepository | fashion.catalog | PostgresProductCatalogRepository | API Catalog (Chuyễn nhận lại từ Thông) |
 | LlmClient | core | GeminiLlmClient / MockLlmClient | Stylist, classifier |
 | EmbeddingClient | core | GeminiEmbeddingClient / MockEmbeddingClient | Stylist, Fit |
 | SizeChartProvider, MeasurementProvider, MeasurementUpdater | fashion.fit | Jdbc* | Fit Advisor, API số đo |
@@ -60,5 +60,5 @@ Lưu ý: `ProductCatalogRepository` (duyệt danh mục, không dùng vector) v�
 ## 6. Chưa có / còn mở
 
 - Chưa có tool runtime (registry, phân quyền, giới hạn chạy theo tool). Hiện agent gọi trực tiếp các port ở mục 4, đây là "capability", chưa phải "tool". Docs/DECISIONS.md ghi "Tool runtime" còn mở.
-- Chưa có cách nào đi tới `general` / StubAgent từ classifier.
+- StubAgent là code chết: không classifier nào trả intent `general` (đã kiểm chứng). Đề xuất xóa trong PR code riêng.
 - Chưa kiểm chứng định tuyến Gemini trên mixed request.
