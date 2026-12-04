@@ -108,7 +108,7 @@ class OpenApiContractIT {
         }
     }
 
-    @Test void unexpectedDatabaseErrorsMatchDocumented500() throws Exception {
+    @Test void databaseErrorsMatchDocumentedContracts() throws Exception {
         var contract = new OpenApiResponseContract();
         jdbc.execute("ALTER TABLE fashion.products RENAME TO products_contract_missing");
         try { contract.assertMatches(CATALOG, "get", 500, get(CATALOG)); }
@@ -117,7 +117,7 @@ class OpenApiContractIT {
         UUID user = UUID.randomUUID();
         jdbc.update("INSERT INTO agent.users(id,email,password_hash) VALUES (?,?,'x')", user, "failure-contract@test.invalid");
         jdbc.execute("ALTER TABLE agent.messages RENAME TO messages_contract_missing");
-        try { contract.assertMatches(CHAT, "post", 500, post(user, "{\"message\":\"hello\"}")); }
+        try { contract.assertMatches(CHAT, "post", 503, post(user, "{\"message\":\"hello\"}")); }
         finally { jdbc.execute("ALTER TABLE agent.messages_contract_missing RENAME TO messages"); }
     }
 

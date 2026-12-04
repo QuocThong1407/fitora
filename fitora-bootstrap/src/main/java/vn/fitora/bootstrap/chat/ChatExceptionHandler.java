@@ -13,6 +13,7 @@ import vn.fitora.core.ConversationException;
 import vn.fitora.core.RunFailedException;
 import vn.fitora.core.RunTimedOutException;
 import vn.fitora.core.RunOverloadedException;
+import vn.fitora.core.RunPersistenceException;
 import vn.fitora.core.DuplicateRunRequestException;
 
 @RestControllerAdvice(assignableTypes = { ChatController.class, ChatImageController.class })
@@ -54,6 +55,16 @@ public class ChatExceptionHandler {
     ResponseEntity<ProblemDetail> overloaded(RunOverloadedException ex) {
         return ApiProblemResponses.of(HttpStatus.SERVICE_UNAVAILABLE, "RUN_OVERLOADED",
                 "Run capacity is exhausted; please try again later.");
+    }
+
+    @ExceptionHandler(RunPersistenceException.class)
+    ResponseEntity<ProblemDetail> persistence(RunPersistenceException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+                "Database operation failed; the result may be unknown. Check the run or request identifier when available.");
+        problem.setProperty("code", "RUN_PERSISTENCE_UNAVAILABLE");
+        if (ex.runId() != null) problem.setProperty("runId", ex.runId());
+        if (ex.conversationId() != null) problem.setProperty("sessionId", ex.conversationId());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON).body(problem);
     }
 
     @ExceptionHandler(RunTimedOutException.class)

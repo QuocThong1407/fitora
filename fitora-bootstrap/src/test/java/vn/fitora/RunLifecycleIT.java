@@ -44,6 +44,7 @@ class RunLifecycleIT {
         r.add("spring.datasource.username", POSTGRES::getUsername);
         r.add("spring.datasource.password", POSTGRES::getPassword);
         r.add("fitora.run.timeout", () -> "1s");
+        r.add("fitora.run.db.lock-timeout-ms", () -> 200);
     }
     @LocalServerPort int port;
     @Autowired JdbcTemplate jdbc;
@@ -103,6 +104,31 @@ class RunLifecycleIT {
                 .isInstanceOf(RuntimeException.class);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM agent.messages WHERE conversation_id=?", Integer.class, conversation)).isEqualTo(1);
         assertThat(runs.find(owner, run).orElseThrow().status()).isEqualTo("RUNNING");
+    }
+
+    @Test void databaseLockFailureReturns503AndPreservesRun() throws Exception {
+        UUID owner = UUID.randomUUID(), requestId = UUID.randomUUID();
+        jdbc.update("INSERT INTO agent.users(id,email,password_hash) VALUES (?,?,'x')", owner, owner + "@example.invalid");
+        String token = TestJwtTokens.create(owner, jdbc, encoder);
+        try (var executor = java.util.concurrent.Executors.newSingleThreadExecutor()) {
+            var future = executor.submit(() -> request("POST", "/api/chat", "{\"message\":\"db-lock\",\"requestId\":\"" + requestId + "\"}", token));
+            assertThat(Classifier.dbEntered.await(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            UUID id = jdbc.queryForObject("SELECT run_id FROM agent.run_requests WHERE user_id=? AND request_id=?", UUID.class, owner, requestId);
+            try (var connection = jdbc.getDataSource().getConnection()) {
+                connection.setAutoCommit(false);
+                try (var statement = connection.prepareStatement("SELECT id FROM agent.runs WHERE id=? FOR UPDATE")) {
+                    statement.setObject(1, id);
+                    statement.executeQuery();
+                }
+                Classifier.dbRelease.countDown();
+                var response = future.get(10, java.util.concurrent.TimeUnit.SECONDS);
+                assertThat(response.statusCode()).isEqualTo(503);
+                assertThat(response.body()).contains("RUN_PERSISTENCE_UNAVAILABLE").doesNotContain("SELECT", "lock timeout");
+                new OpenApiResponseContract().assertMatches("/api/chat", "post", 503, response);
+                connection.rollback();
+            }
+            assertThat(runs.find(owner, id).orElseThrow().status()).isEqualTo("RUNNING");
+        } finally { Classifier.dbRelease.countDown(); }
     }
 
     @Test void timedOutRunIsRecordedAndLateResultCannotWriteAnAssistantMessage() throws Exception {
@@ -176,9 +202,15 @@ class RunLifecycleIT {
     static class Classifier {
         static final java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
         static final java.util.concurrent.CountDownLatch finished = new java.util.concurrent.CountDownLatch(1);
+        static final java.util.concurrent.CountDownLatch dbEntered = new java.util.concurrent.CountDownLatch(1), dbRelease = new java.util.concurrent.CountDownLatch(1);
         @Bean @Primary IntentClassifier classifier() {
             return (request, intents) -> {
                 if (request.message().equals("fail-classifier")) throw new IllegalStateException("sensitive test data");
+                if (request.message().equals("db-lock")) {
+                    dbEntered.countDown();
+                    try { if (!dbRelease.await(10, java.util.concurrent.TimeUnit.SECONDS)) throw new IllegalStateException("test timed out"); }
+                    catch (InterruptedException ex) { Thread.currentThread().interrupt(); throw new IllegalStateException(ex); }
+                }
                 if (request.message().equals("slow-classifier")) {
                     boolean done = false;
                     while (!done) {
