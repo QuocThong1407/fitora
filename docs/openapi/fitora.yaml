@@ -39,6 +39,11 @@ paths:
         '400': { description: Invalid request identifier. }
         '401': { description: Authentication required. }
         '404': { description: Request identifier not found for this user. }
+        '503':
+          description: Run lookup temporarily unavailable.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
   /api/runs/{id}:
     get:
       tags: [Chat]
@@ -66,6 +71,11 @@ paths:
         '400': { description: Invalid run identifier. }
         '401': { description: Authentication required. }
         '404': { description: Run not found or not owned by the caller. }
+        '503':
+          description: Run lookup temporarily unavailable.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
   /api/conversations:
     get:
       tags: [Chat]
@@ -513,6 +523,13 @@ paths:
                         properties:
                           status: { const: 503 }
                           code: { const: RUN_OVERLOADED }
+                      - type: object
+                        required: [code]
+                        properties:
+                          status: { const: 503 }
+                          code: { const: RUN_PERSISTENCE_UNAVAILABLE }
+                          runId: { type: string, format: uuid }
+                          sessionId: { type: string, format: uuid }
         '504':
           description: The admitted run exceeded its execution deadline.
           content:
