@@ -1,9 +1,15 @@
 # FITORA Project Status
 
-Last updated: 2026-12-04
-Source reviewed: `origin/develop` at `1d35b7d`, the merge of `feat/jwt-auth`; current branch `feat/run-lifecycle` starts at that commit. The documentation review was carried forward with the runtime work.
+Last updated: 2026-12-06
+Source reviewed: V14 implementation and tests through `656892d` on `feat/multi-instance-resilience`, based on `5568687`.
 
 ## Current milestone
+
+On 2026-12-06 image embedding moved into the admitted run worker. Bootstrap validates and hashes the upload and Core checks conversation ownership, duplicate request identity, busy status, and capacity before any provider call. Embedding failure keeps HTTP 503 `IMAGE_EMBEDDING_FAILED` and records a `FAILED` run that clients can look up by `requestId`. The run deadline also applies to embedding, with a 20-second embedding cap. See [run lifecycle](docs/run-lifecycle.md#admission) and [OpenAPI](docs/openapi/fitora.yaml).
+
+V14 guards each stable instance ID with a PostgreSQL advisory lock and fences run transactions by generation. The executable monitors the lock session, stops admission, interrupts registered workers, refuses readiness, and exits on detected failure. Real-process tests cover duplicate IDs, replacement, and conversation continuation. PostgreSQL tests cover rejecting a stale generation and waiting for an existing shared-row-lock transaction. The new in-flight test holds the local Gemini stub during an image request, ends the advisory session, checks HTTP 503 `INSTANCE_UNAVAILABLE`, and verifies that replacement with the same ID records `INTERRUPTED`, preserves only the user message, and recognizes the original request ID. Core tests cover a worker that returns from attachment processing after cancellation.
+
+The owner selected stable and distinct IDs, immediate same-ID startup recovery, and duplicate ID rejection on 2026-12-05. Remaining multi-instance work includes same-conversation execution across different IDs after timeout, recovery without a same-ID restart or a later turn, and watchdog coverage for startup paths outside `main`. The stub verifies local cancellation and recovery while provider work is still pending. Live Gemini cancellation and behavior under real network interruption remain unverified. See [run lifecycle](docs/run-lifecycle.md#định-danh-instance-và-phục-hồi).
 
 On 2026-12-04 `origin/develop` at `794938a` was fast-forwarded into `feat/run-lifecycle`. Develop adds Visual Search, profile/Stylist changes, JaCoCo, and V12/V13; V13 adds a database-enforced single RUNNING run per conversation and instance-scoped recovery/lease behavior. Local uncommitted run-persistence timeout changes were reapplied, preserving both the instance/lease and timeout configurations. Admission remains per instance; these changes alone do not establish tested multi-instance capacity.
 
@@ -35,6 +41,9 @@ The modular foundation, public catalog search, unified product storage, and an i
 
 ## Verification
 
+- V14 admission and lock loss on 2026-12-06: `.\scripts\dev.ps1 test` passed 128 tests and `.\scripts\dev.ps1 verify` passed 128 fast and 77 integration tests with JaCoCo. Focused Maven runs also passed the image admission and in-flight lock-loss tests. `git diff --check` passed.
+- The separate Git index snapshots passed 21 focused migration, fencing and architecture tests, 127 fast tests for the shutdown commit, 18 focused image admission and HTTP contract tests, and 5 focused cancellation and real-process lock-loss tests.
+
 - Develop integration on 2026-12-04: `.\mvnw.cmd -s .mvn/settings.xml -B -ntp '-Djacoco.skip=true' clean verify` passed, including PostgreSQL V12/V13 and local timeout tests. The standard `.\scripts\dev.ps1 verify` failed before tests because the JaCoCo agent could not initialize with the default coverage path under this Unicode Windows workspace. A focused Core test using JaCoCo with an ASCII `jacoco.destFile` passed; the aggregate coverage report has not been verified with that workaround. Live Gemini, real network loss during commit, and pool exhaustion remain unverified.
 
 - At the catalog/develop integration, .\scripts\dev.ps1 verify passed 31 fast tests and 9 PostgreSQL integration tests, including V2-to-V3 upgrade and security. This predates commits adding Gemini, seed and vector retrieval.
@@ -57,6 +66,8 @@ The modular foundation, public catalog search, unified product storage, and an i
 - Run persistence timeouts on 2026-12-03: `.\scripts\dev.ps1 verify` passed after updating the expected chat error contract to 503; targeted `JdbcConversationStoreIT` passed six PostgreSQL tests, including slow-statement rollback, lock timeout and simulated error after commit. OpenAPI validator returned `stdin: OK`. Real network interruption during commit and pool exhaustion were not tested.
 
 ## Next action
+
+Exercise an overlapping turn on a second instance with a different ID while the first worker remains active after timeout. Use the result to design shared conversation ownership through actual worker completion.
 
 On 2026-12-03 run persistence gained configurable SQL statement timeout (default 3 seconds) and lock timeout (default 1 second), with HTTP 503 `RUN_PERSISTENCE_UNAVAILABLE` on persistence failures and potentially unknown write outcomes. See [database timeout design](docs/thiet-ke-timeout-database-run.md). The shared pool wait remains 10 seconds and Fashion queries are not covered. Actual network loss during commit and pool exhaustion remain unverified.
 

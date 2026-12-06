@@ -2,7 +2,17 @@
 
 Mỗi lượt chat được tiếp nhận tạo một `runId`. Response thành công của `POST /api/chat` có thêm trường `runId`; các trường cũ vẫn được giữ. Client dùng JWT của chủ hội thoại để gọi `GET /api/runs/{runId}`.
 
-Trạng thái gồm `RUNNING`, `COMPLETED`, `FAILED` và `INTERRUPTED`. Khi khởi động lại trên cấu hình MVP một instance, các run đang `RUNNING` được đánh dấu `INTERRUPTED`, không tự chạy lại. Không dùng cách phục hồi này cho nhiều instance cùng database.
+Trạng thái gồm `RUNNING`, `COMPLETED`, `FAILED`, `TIMED_OUT` và `INTERRUPTED`. Khi khởi động, instance đánh dấu các run `RUNNING` mang ID của mình và các run cũ chưa có ID thành `INTERRUPTED`, không tự chạy lại.
+
+## Định danh instance và phục hồi
+
+`FITORA_INSTANCE_ID` mặc định là `default` cho cấu hình một instance. Khi nhiều backend dùng chung PostgreSQL, mỗi instance phải có ID riêng, ổn định qua các lần khởi động lại (ví dụ `backend-1`, `backend-2`); ID dài từ 1 đến 100 ký tự và không có khoảng trắng ở đầu hoặc cuối. PostgreSQL giữ một advisory lock cho ID trong suốt phiên kết nối. Nếu một backend khác đang giữ cùng ID, ứng dụng mới từ chối khởi động trước khi phục hồi run. Sau khi backend cũ dừng và kết nối khóa được đóng, backend có thể khởi động lại với cùng ID và phục hồi run của mình. Khóa giữ một kết nối trong pool trong suốt thời gian ứng dụng chạy.
+
+Advisory lock chỉ tồn tại khi phiên PostgreSQL giữ khóa còn hoạt động. Tiến trình chạy qua `main` theo dõi kết nối giữ khóa mỗi 2 giây; khi kiểm tra thất bại, ứng dụng đánh dấu readiness từ chối traffic và bắt đầu dừng, với dừng cưỡng bức sau 5 giây nếu shutdown bị treo. Các transaction run kiểm tra generation của instance trong database; sau khi instance mới tiếp quản generation, transaction của instance cũ bị từ chối. Các transaction đã hoàn thành trước khi tiếp quản vẫn có thể đã commit. Kết quả commit có thể không xác định khi mất kết nối; client dùng requestId hoặc runId để tra cứu khi có thể.
+
+Việc phát hiện mất session không tức thời và không bảo đảm hủy ngay lời gọi bên ngoài. Khi phục hồi các run cũ có ID null, các phiên bản cũ phải không còn xử lý run. Lease và giữ hội thoại sau timeout vẫn cần hoàn thiện cho nhiều instance; cấu hình ID khác nhau và fencing theo instance chưa đủ bảo đảm toàn bộ luồng chat an toàn khi chạy nhiều instance. Cơ chế chưa bao phủ mọi cách khởi động ứng dụng ngoài entry point `main`.
+
+Khi phát hiện mất session, runtime ngừng tiếp nhận run mới và gửi lệnh ngắt các worker đã đăng ký. API chat có thể trả HTTP 503 `INSTANCE_UNAVAILABLE` hoặc mất kết nối khi tiến trình dừng. Instance thay thế cùng ID đánh dấu các run còn `RUNNING` thành `INTERRUPTED`. Lệnh ngắt worker không bảo đảm dịch vụ bên ngoài dừng ngay.
 
 Khi agent hoặc router báo lỗi kỹ thuật, chat trả `503` với mã `RUN_FAILED`, `runId` và `sessionId`. Tin user đã được lưu nhưng câu fallback không được lưu thành tin assistant. Người không sở hữu run nhận `404`; người chưa xác thực nhận `401`.
 
@@ -27,6 +37,8 @@ Log dùng `runId`, `conversationId`, trạng thái và thời gian, không ghi n
 ## Admission
 
 Mỗi instance mặc định giữ tối đa 10 chỗ xử lý, cấu hình bằng `FITORA_RUN_CAPACITY`. Nếu hội thoại đang bận, API trả `CONVERSATION_BUSY` trước khi xét quá tải. Nếu hết chỗ, API trả HTTP 503 với mã `RUN_OVERLOADED`, không tạo run hoặc ghi tin nhắn. Một worker chưa dừng sau timeout tiếp tục chiếm chỗ. Xem [thiết kế admission](thiet-ke-admission.md).
+
+Chat ảnh chỉ kiểm tra định dạng và băm nội dung trước admission. Worker đã qua admission gọi embedding trong deadline của run. Nếu embedding lỗi, API giữ HTTP 503 `IMAGE_EMBEDDING_FAILED` và lưu run `FAILED`. Client đã gửi `requestId` có thể dùng mã này để tra cứu.
 
 ## Deadline và retry
 
