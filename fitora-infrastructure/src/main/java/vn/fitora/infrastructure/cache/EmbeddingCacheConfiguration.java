@@ -32,11 +32,8 @@ class EmbeddingCacheConfiguration {
     EmbeddingClient cachedEmbeddingClient(
             HazelcastInstance hazelcast,
             @Qualifier("embeddingClient") EmbeddingClient delegate,
-            @Value("${fitora.cache.embedding-ttl-seconds:86400}") int ttlSeconds,
-            @Value("${fitora.cache.embedding-max-entries:5000}") int maxEntries,
             @Value("${fitora.llm.provider:mock}") String provider,
             @Value("${fitora.llm.gemini.embedding-model:none}") String model) {
-        hazelcast.getConfig().addMapConfig(mapConfig(ttlSeconds, maxEntries));
         return new CachingEmbeddingClient(delegate, hazelcast.getMap(CachingEmbeddingClient.MAP_NAME),
                 provider + ":" + model);
     }

@@ -11,6 +11,7 @@ x-backend: &backend
     FITORA_RUN_CAPACITY: ${FITORA_RUN_CAPACITY:-10}
     FITORA_RUN_TIMEOUT: ${FITORA_RUN_TIMEOUT:-60s}
     GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    FITORA_CACHE_MEMBERS: backend-a:5701,backend-b:5701
   depends_on:
     postgres:
       condition: service_healthy
