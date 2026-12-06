@@ -1,0 +1,8 @@
+**
+!Dockerfile
+!mvnw
+!pom.xml
+!.mvn/settings.xml
+!.mvn/wrapper/maven-wrapper.properties
+!fitora-*/pom.xml
+!fitora-*/src/main/**
