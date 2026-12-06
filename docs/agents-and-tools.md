@@ -8,11 +8,10 @@ Nguồn: đọc code trên `develop` (AgentConfiguration, AgentOrchestrator, 3 a
 | Order | Bean | name() | Intent | Chủ sở hữu | Trạng thái |
 |---|---|---|---|---|---|
 | 1 | fashionStylistAgent | fashion-stylist | outfit_suggestion | Chuyễn | Thật |
-| 2 | stubAgent | stub-agent | general | Chuyễn | Giả, trả câu cố định; không có đường tới (code chết) |
 | 3 | fitAdvisorAgent | fit-advisor | size_advice | Chuyễn | Thật |
 | 4 | visualSearchAgent | visual-search | visual_search | Chuyễn | Thật |
 
-Ba agent thật, một stub. Intent trùng nhau làm ứng dụng lỗi khi khởi động (AgentOrchestrator).
+Ba agent, đều là agent thật. Số `Order` bỏ trống ở 2 vì đã xóa StubAgent. Intent trùng nhau làm ứng dụng lỗi khi khởi động (AgentOrchestrator).
 
 ## 2. Luồng định tuyến
 
@@ -23,7 +22,7 @@ Ba agent thật, một stub. Intent trùng nhau làm ứng dụng lỗi khi kh�
    - Mock: `MockFashionIntentClassifier` dùng từ khóa, chỉ để demo local.
 3. Intent `unknown` hoặc không có agent: trả câu hỏi làm rõ (agent = router).
 4. Classifier ném lỗi: trả metadata `error=classifier_failure`, ConversationService đánh dấu run FAILED (503).
-5. Intent `general` hiện không classifier nào trả ra, nên StubAgent không có đường tới (đã kiểm chứng bằng tìm chuỗi "general" trong code: chỉ khai báo trong StubAgent).
+5. Không agent nào hỗ trợ intent `general`. StubAgent (từng giữ intent này) đã bị xóa vì không classifier nào trả `general`.
 
 ## 3. Chi tiết từng agent
 
@@ -60,5 +59,4 @@ Lưu ý: `ProductCatalogRepository` (duyệt danh mục, không dùng vector) v�
 ## 6. Chưa có / còn mở
 
 - Chưa có tool runtime (registry, phân quyền, giới hạn chạy theo tool). Hiện agent gọi trực tiếp các port ở mục 4, đây là "capability", chưa phải "tool". Docs/DECISIONS.md ghi "Tool runtime" còn mở.
-- StubAgent là code chết: không classifier nào trả intent `general` (đã kiểm chứng). Đề xuất xóa trong PR code riêng.
 - Chưa kiểm chứng định tuyến Gemini trên mixed request.

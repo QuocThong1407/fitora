@@ -18,7 +18,6 @@ import vn.fitora.core.ConversationService;
 import vn.fitora.core.ConversationStore;
 import vn.fitora.core.RunStore;
 import vn.fitora.core.RunObserver;
-import vn.fitora.fashion.StubAgent;
 import vn.fitora.fashion.FashionIntentClassifier;
 import vn.fitora.fashion.MockFashionIntentClassifier;
 import vn.fitora.fashion.catalog.ProductRetriever;
@@ -43,12 +42,6 @@ class AgentConfiguration {
     Agent fashionStylistAgent(LlmClient llm, EmbeddingClient embeddings, ProductRetriever retriever,
             StylistProfileProvider profiles) {
         return new FashionStylistAgent(llm, embeddings, retriever, profiles);
-    }
-
-    @Bean
-    @Order(2)
-    Agent stubAgent() {
-        return new StubAgent();
     }
 
     @Bean

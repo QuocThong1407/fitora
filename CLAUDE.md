@@ -9,14 +9,14 @@ Làm theo Spec-Driven Development: đọc `specs/` trước khi viết code, đ�
 | Module | Package | Vai trò |
 |---|---|---|
 | fitora-core-ai | vn.fitora.core | Khung Agent, độc lập domain. POJO thuần |
-| fitora-domain-fashion | vn.fitora.fashion | Agent thời trang (hiện có StubAgent) |
+| fitora-domain-fashion | vn.fitora.fashion | Agent thời trang (Stylist, Fit Advisor, Visual Search) |
 | fitora-infrastructure | vn.fitora.infrastructure | Mock/real client, JPA, Flyway, PostgreSQL |
 | fitora-bootstrap | vn.fitora.bootstrap | Spring Boot main, controller, security, wiring bean |
 
 ## Luật phụ thuộc (ArchUnit ép khi `verify`, không được phá)
 
 - core chỉ phụ thuộc `java..` và `vn.fitora.core..`. Không Spring, Jakarta, Jackson.
-- fashion chỉ phụ thuộc `java..`, core, fashion. Không Spring (StubAgent không dùng `@Component`).
+- fashion chỉ phụ thuộc `java..`, core, fashion. Không Spring.
 - infrastructure không được phụ thuộc bootstrap.
 - Bean của core/fashion được đăng ký ở bootstrap (`@Configuration`).
 - Không có vòng phụ thuộc giữa các module package. Mọi class (trừ `FitoraBackendApplication`) nằm trong 4 package module.
