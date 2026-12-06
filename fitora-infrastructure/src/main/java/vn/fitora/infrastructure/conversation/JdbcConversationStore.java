@@ -31,6 +31,7 @@ public final class JdbcConversationStore implements ConversationStore, RunStore 
     private final Duration lease;
     private final long statementMillis;
     private final long lockMillis;
+    private InstanceIdentityGuard identity;
 
     public JdbcConversationStore(JdbcTemplate jdbc, TransactionTemplate transactions) {
         this(jdbc, transactions, "default", Duration.ofMinutes(2), 3000, 1000);
@@ -45,7 +46,6 @@ public final class JdbcConversationStore implements ConversationStore, RunStore 
         this(jdbc, transactions, "default", Duration.ofMinutes(2), statementMillis, lockMillis);
     }
 
-    @Autowired
     public JdbcConversationStore(JdbcTemplate jdbc, TransactionTemplate transactions,
             @Value("${fitora.instance-id:default}") String instanceId,
             @Value("${fitora.run.lease:2m}") Duration lease,
@@ -60,11 +60,28 @@ public final class JdbcConversationStore implements ConversationStore, RunStore 
         this.lockMillis = lockMillis;
     }
 
+    @Autowired
+    public JdbcConversationStore(JdbcTemplate jdbc, TransactionTemplate transactions,
+            @Value("${fitora.instance-id:default}") String instanceId,
+            @Value("${fitora.run.lease:2m}") Duration lease,
+            @Value("${fitora.run.db.statement-timeout-ms:3000}") long statementMillis,
+            @Value("${fitora.run.db.lock-timeout-ms:1000}") long lockMillis,
+            InstanceIdentityGuard identity) {
+        this(jdbc, transactions, instanceId, lease, statementMillis, lockMillis);
+        this.identity = identity;
+    }
+
     private <T> T bounded(UUID run, UUID conversation, Supplier<T> operation) {
         try {
             return transactions.execute(status -> {
                 jdbc.queryForObject("SELECT set_config('statement_timeout', ?, true)", String.class, statementMillis + "ms");
                 jdbc.queryForObject("SELECT set_config('lock_timeout', ?, true)", String.class, lockMillis + "ms");
+                if (identity != null) {
+                    if (!identity.isTrusted()) throw new RunPersistenceException(run, conversation, new IllegalStateException("Instance ownership lost"));
+                    Long generation = jdbc.queryForObject("SELECT generation FROM agent.instance_ownership WHERE instance_id = ? FOR SHARE", Long.class, instanceId);
+                    if (generation == null || generation.longValue() != identity.generation())
+                        throw new RunPersistenceException(run, conversation, new IllegalStateException("Instance ownership lost"));
+                }
                 return operation.get();
             });
         } catch (DataAccessException | TransactionException ex) {
@@ -201,7 +218,7 @@ public final class JdbcConversationStore implements ConversationStore, RunStore 
 
     @Override
     public int interruptRunning() {
-        return jdbc.update("UPDATE agent.runs SET status='INTERRUPTED', error_code='APPLICATION_INTERRUPTED', finished_at=now() WHERE status='RUNNING' AND (instance_id = ? OR instance_id IS NULL)", instanceId);
+        return bounded(null, null, () -> jdbc.update("UPDATE agent.runs SET status='INTERRUPTED', error_code='APPLICATION_INTERRUPTED', finished_at=now() WHERE status='RUNNING' AND (instance_id = ? OR instance_id IS NULL)", instanceId));
     }
 
     /** Frees a conversation whose owning instance died: its RUNNING run outlived the lease. */

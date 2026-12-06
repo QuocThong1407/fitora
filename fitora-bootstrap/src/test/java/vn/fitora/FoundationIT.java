@@ -65,7 +65,7 @@ class FoundationIT {
                 String.class)).containsExactlyInAnyOrder("agent", "fashion");
         assertThat(flyway.info().applied())
                 .extracting(migration -> migration.getVersion().getVersion())
-                .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13");
+                .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14");
         assertThat(flyway.info().pending()).isEmpty();
         assertThat(flyway.validateWithResult().validationSuccessful).isTrue();
         assertThat(flyway.migrate().migrationsExecuted).isZero();
@@ -101,7 +101,7 @@ class FoundationIT {
         Flyway upgraded = Flyway.configure()
                 .dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword())
                 .load();
-        assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(8);
+        assertThat(upgraded.migrate().migrationsExecuted).isEqualTo(9);
         assertThat(upgraded.validateWithResult().validationSuccessful).isTrue();
         try (Connection connection = DriverManager.getConnection(url, POSTGRES.getUsername(), POSTGRES.getPassword());
                 var statement = connection.createStatement()) {
