@@ -481,7 +481,7 @@ paths:
                       status: { const: 404 }
                       code: { const: CONVERSATION_NOT_FOUND }
         '409':
-          description: Conversation busy, request already accepted, or request ID reused for different input.
+          description: The conversation has an active worker, the request is already accepted, or the request ID was reused for different input.
           content:
             application/problem+json:
               schema:
@@ -504,7 +504,7 @@ paths:
                       status: { const: 500 }
                       code: { const: INTERNAL_ERROR }
         '503':
-          description: Agent processing failed after admission, or run capacity is exhausted before admission.
+          description: Agent processing failed, run capacity is exhausted, persistence is unavailable, or the instance is stopping.
           content:
             application/problem+json:
               schema:
@@ -523,6 +523,11 @@ paths:
                         properties:
                           status: { const: 503 }
                           code: { const: RUN_OVERLOADED }
+                      - type: object
+                        required: [code]
+                        properties:
+                          status: { const: 503 }
+                          code: { const: INSTANCE_UNAVAILABLE }
                       - type: object
                         required: [code]
                         properties:
@@ -553,9 +558,12 @@ paths:
         - BearerAuth: []
       description: |
         Upload one JPEG, PNG or WebP image (at most 5 MB) as multipart/form-data.
-        The image is converted to a vector in memory and is never stored.
+        The image is converted to a vector in memory after the request is admitted.
+        Image bytes are not persisted. The same admission, ownership and requestId rules
+        apply as for text chat. The uploaded bytes are included in the request identity.
         Message is optional. Only products in the shop catalog are searched.
         Finding no similar product is a normal 200 reply with an empty data object.
+        If embedding fails after admission, the run is recorded as FAILED and can be looked up by requestId.
       requestBody:
         required: true
         content:
@@ -593,6 +601,39 @@ paths:
                   code: { type: string, enum: [IMAGE_REQUIRED, IMAGE_UNSUPPORTED_TYPE, VALIDATION_ERROR, MALFORMED_REQUEST] }
                   message: { type: string }
         '401': { description: Authentication required. }
+        '403':
+          description: Authenticated identity does not have an existing user record.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - properties:
+                      status: { const: 403 }
+                      code: { const: USER_NOT_FOUND }
+        '404':
+          description: Conversation does not exist or is not owned by the caller.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - properties:
+                      status: { const: 404 }
+                      code: { const: CONVERSATION_NOT_FOUND }
+        '409':
+          description: The conversation has an active worker, the request is already accepted, or the request ID was reused for different input.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - properties:
+                      status: { const: 409 }
+                      code: { enum: [CONVERSATION_BUSY, REQUEST_ALREADY_ACCEPTED, REQUEST_ID_CONFLICT] }
+                      runId: { type: string, format: uuid }
+                      sessionId: { type: string, format: uuid }
+                      runStatus: { type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED, TIMED_OUT] }
         '413':
           description: Image is larger than 5 MB.
           content:
@@ -604,7 +645,7 @@ paths:
                   code: { const: IMAGE_TOO_LARGE }
                   message: { type: string }
         '503':
-          description: Image could not be processed, agent processing failed, or run capacity is exhausted.
+          description: Embedding or agent processing failed, run capacity is exhausted, persistence is unavailable, or the instance is stopping.
           content:
             application/json:
               schema:
@@ -619,7 +660,21 @@ paths:
                   - $ref: '#/components/schemas/Problem'
                   - properties:
                       status: { const: 503 }
-                      code: { enum: [RUN_FAILED, RUN_OVERLOADED] }
+                      code: { enum: [RUN_FAILED, RUN_OVERLOADED, RUN_PERSISTENCE_UNAVAILABLE, INSTANCE_UNAVAILABLE] }
+        '504':
+          description: The admitted run exceeded its execution deadline.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - type: object
+                    required: [runId, sessionId]
+                    properties:
+                      status: { const: 504 }
+                      code: { const: RUN_TIMED_OUT }
+                      runId: { type: string, format: uuid }
+                      sessionId: { type: string, format: uuid }
   /api/catalog/products:
     get:
       tags: [Catalog]

@@ -21,12 +21,19 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 import vn.fitora.core.IntentClassifier;
+import vn.fitora.infrastructure.ai.ImageEmbedder;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -44,6 +51,9 @@ class RunAdmissionIT {
     @Autowired JdbcTemplate jdbc;
     @Autowired JwtEncoder encoder;
     @Autowired MeterRegistry metrics;
+    @MockitoBean ImageEmbedder imageEmbedder;
+
+    private static final byte[] PNG = TestImageRequests.png();
 
     @Test void admissionRejectsWithoutWritesAndRecoversAfterWorkerFinishes() throws Exception {
         UUID user = UUID.randomUUID(), other = UUID.randomUUID(), session = UUID.randomUUID(), requestId = UUID.randomUUID();
@@ -59,6 +69,16 @@ class RunAdmissionIT {
             new OpenApiResponseContract().assertMatches("/api/chat", "post", 503, rejected);
             assertThat(request("POST", "{\"sessionId\":\"" + session + "\",\"message\":\"same\"}", token).statusCode()).isEqualTo(409);
             assertThat(request("POST", "{\"sessionId\":\"" + session + "\",\"message\":\"foreign\"}", otherToken).statusCode()).isEqualTo(404);
+            var imageOverload = imageRequest(token, null, requestId, PNG);
+            assertThat(imageOverload.statusCode()).isEqualTo(503);
+            assertThat(imageOverload.body()).contains("RUN_OVERLOADED");
+            var imageBusy = imageRequest(token, session, null, PNG);
+            assertThat(imageBusy.statusCode()).isEqualTo(409);
+            assertThat(imageBusy.body()).contains("CONVERSATION_BUSY");
+            var imageDenied = imageRequest(otherToken, session, null, PNG);
+            assertThat(imageDenied.statusCode()).isEqualTo(404);
+            assertThat(imageDenied.body()).contains("CONVERSATION_NOT_FOUND");
+            verifyNoInteractions(imageEmbedder);
             assertThat(jdbc.queryForObject("SELECT count(*) FROM agent.run_requests WHERE request_id=?", Integer.class, requestId)).isZero();
             assertThat(jdbc.queryForObject("SELECT count(*) FROM agent.messages WHERE conversation_id=?", Integer.class, session)).isEqualTo(1);
             assertThat(metrics.counter("fitora.runs.rejected", "reason", "overloaded").count()).isGreaterThanOrEqualTo(1);
@@ -67,6 +87,40 @@ class RunAdmissionIT {
             assertThat(first.get(10, TimeUnit.SECONDS).statusCode()).isEqualTo(200);
             assertThat(request("POST", "{\"message\":\"second\",\"requestId\":\"" + requestId + "\"}", token).statusCode()).isEqualTo(200);
         } finally { ControlledClassifier.release.countDown(); }
+    }
+
+    @Test void embeddingFailureIsRecordedAndRetriedRequestsDoNotCallProvider() throws Exception {
+        UUID user = UUID.randomUUID(), requestId = UUID.randomUUID();
+        jdbc.update("INSERT INTO agent.users(id,email,password_hash) VALUES (?,?,'x')", user, user + "@example.invalid");
+        String token = TestJwtTokens.create(user, jdbc, encoder);
+        when(imageEmbedder.embedImage(any(), eq("image/png"), any()))
+                .thenThrow(new IllegalStateException("test provider failure"));
+
+        var failed = imageRequest(token, null, requestId, PNG);
+        assertThat(failed.statusCode()).isEqualTo(503);
+        assertThat(failed.body()).contains("IMAGE_EMBEDDING_FAILED").doesNotContain("test provider failure");
+        new OpenApiResponseContract().assertMatches("/api/chat/image", "post", 503, failed);
+        var repeated = imageRequest(token, null, requestId, PNG);
+        assertThat(repeated.statusCode()).isEqualTo(409);
+        assertThat(repeated.body()).contains("REQUEST_ALREADY_ACCEPTED", "FAILED");
+        new OpenApiResponseContract().assertMatches("/api/chat/image", "post", 409, repeated);
+        byte[] differentImage = PNG.clone();
+        differentImage[differentImage.length - 1] = 1;
+        var conflict = imageRequest(token, null, requestId, differentImage);
+        assertThat(conflict.statusCode()).isEqualTo(409);
+        assertThat(conflict.body()).contains("REQUEST_ID_CONFLICT");
+        verify(imageEmbedder).embedImage(any(), eq("image/png"), any());
+        assertThat(jdbc.queryForList("""
+                SELECT m.role FROM agent.run_requests q JOIN agent.runs r ON r.id=q.run_id
+                JOIN agent.messages m ON m.conversation_id=r.conversation_id WHERE q.request_id=?
+                """, String.class, requestId)).containsExactly("USER");
+    }
+
+    private HttpResponse<String> imageRequest(String token, UUID session, UUID requestId, byte[] image) throws Exception {
+        try (var client = HttpClient.newHttpClient()) {
+            return client.send(TestImageRequests.upload(port, token, session, requestId, image),
+                    HttpResponse.BodyHandlers.ofString());
+        }
     }
 
     private HttpResponse<String> request(String method, String body, String token) throws Exception {

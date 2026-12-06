@@ -1,61 +1,97 @@
 // fitora-infrastructure/src/main/java/vn/fitora/infrastructure/ai/GeminiHttp.java
 package vn.fitora.infrastructure.ai;
 
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Duration;
+import java.util.concurrent.CancellationException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.ResourceAccessException;
+import vn.fitora.core.RunDeadlineExceededException;
 import vn.fitora.core.TransientProviderException;
 
 final class GeminiHttp {
+    private static final Logger LOG = LoggerFactory.getLogger(GeminiHttp.class);
     private static final MediaType JSON_UTF8 = new MediaType(MediaType.APPLICATION_JSON, StandardCharsets.UTF_8);
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+    private static final Duration MAX_REQUEST_TIMEOUT = Duration.ofSeconds(30);
 
-    private GeminiHttp() {
+    private final RestClient client;
+    private final CircuitBreaker breaker;
+
+    private GeminiHttp(RestClient client, CircuitBreaker breaker) {
+        this.client = client;
+        this.breaker = breaker;
     }
 
-    static RestClient create(String baseUrl, String apiKey) {
+    static GeminiHttp create(String baseUrl, String apiKey) {
+        return create(baseUrl, apiKey, Clock.systemUTC());
+    }
+
+    static GeminiHttp create(String baseUrl, String apiKey, Clock clock) {
         if (apiKey == null || apiKey.isBlank()) {
             throw new IllegalStateException("GEMINI_API_KEY is empty but fitora.llm.provider=gemini");
         }
-        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(HTTP);
-        factory.setReadTimeout(Duration.ofSeconds(30));
-        return RestClient.builder()
+        RestClient client = RestClient.builder()
                 .baseUrl(baseUrl)
-                .requestFactory(factory)
                 .defaultHeader("x-goog-api-key", apiKey)
                 .build();
+        CircuitBreaker breaker = CircuitBreaker.of("gemini", CircuitBreakerConfig.custom()
+                .slidingWindowSize(10)
+                .minimumNumberOfCalls(5)
+                .failureRateThreshold(50)
+                .waitDurationInOpenState(Duration.ofSeconds(30))
+                .permittedNumberOfCallsInHalfOpenState(2)
+                .ignoreException(GeminiHttp::ignoreForBreaker)
+                .clock(clock)
+                .build());
+        breaker.getEventPublisher().onStateTransition(event ->
+                LOG.info("Gemini circuit breaker changed state: {}", event.getStateTransition()));
+        return new GeminiHttp(client, breaker);
     }
 
-    static String post(RestClient client, String path, String model, String jsonBody) {
-        return post(client, path, model, jsonBody, Duration.ofSeconds(30));
-    }
-
-    static String post(RestClient client, String path, String model, String jsonBody, Duration remaining) {
-        Duration timeout = remaining.compareTo(Duration.ofSeconds(30)) < 0 ? remaining : Duration.ofSeconds(30);
-        if (timeout.isZero() || timeout.isNegative()) throw new vn.fitora.core.RunDeadlineExceededException();
+    String post(String path, String model, String jsonBody, Duration remaining) {
+        Duration timeout = remaining.compareTo(MAX_REQUEST_TIMEOUT) < 0 ? remaining : MAX_REQUEST_TIMEOUT;
+        if (timeout.isZero() || timeout.isNegative()) throw new RunDeadlineExceededException();
+        if (Thread.currentThread().isInterrupted()) throw new CancellationException("Provider call interrupted");
         // Each attempt gets its own request factory; concurrent runs never mutate shared timeouts.
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(HTTP);
         factory.setReadTimeout(timeout);
         try {
-                return client.mutate().requestFactory(factory).build().post()
-                        .uri(path, model)
-                        .contentType(JSON_UTF8)
-                        .body(jsonBody)
-                        .retrieve()
-                        .body(String.class);
+            return breaker.executeSupplier(() -> client.mutate().requestFactory(factory).build().post()
+                    .uri(path, model)
+                    .contentType(JSON_UTF8)
+                    .body(jsonBody)
+                    .retrieve()
+                    .body(String.class));
+        } catch (CallNotPermittedException e) {
+            throw new IllegalStateException("Gemini temporarily unavailable");
         } catch (RestClientResponseException e) {
-                int status = e.getStatusCode().value();
-                if (status == 429 || status == 503) throw new TransientProviderException("Provider temporarily unavailable", retryAfter(e));
-                throw new IllegalStateException("Gemini API error: HTTP " + status);
+            int status = e.getStatusCode().value();
+            if (status == 429 || status == 503) {
+                throw new TransientProviderException("Provider temporarily unavailable", retryAfter(e));
+            }
+            throw new IllegalStateException("Gemini API error: HTTP " + status);
         } catch (ResourceAccessException e) {
-            if (Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException("Provider call interrupted");
+            if (Thread.currentThread().isInterrupted()) throw new CancellationException("Provider call interrupted");
             throw new TransientProviderException("Provider connection unavailable", Duration.ofMillis(250));
         }
+    }
+
+    private static boolean ignoreForBreaker(Throwable error) {
+        if (error instanceof RestClientResponseException response) {
+            return response.getStatusCode().value() != 429 && !response.getStatusCode().is5xxServerError();
+        }
+        return !(error instanceof ResourceAccessException) || Thread.currentThread().isInterrupted();
     }
 
     private static Duration retryAfter(RestClientResponseException ex) {

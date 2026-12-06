@@ -12,7 +12,7 @@ import org.springframework.web.multipart.MultipartFile;
 import vn.fitora.core.RunDeadline;
 import vn.fitora.infrastructure.ai.ImageEmbedder;
 
-/** Kiểm tra ảnh upload rồi đổi thành vector trong bộ nhớ. Không ghi đĩa. */
+/** Validates image uploads and builds their vectors in memory. */
 @Service
 public class ImageUploadService {
     static final long MAX_BYTES = 5L * 1024 * 1024;
@@ -24,10 +24,10 @@ public class ImageUploadService {
         this.embedder = embedder;
     }
 
-    public record Prepared(float[] vector, String digest) {
+    record Prepared(byte[] data, String mime, String digest) {
     }
 
-    public Prepared prepare(MultipartFile file) {
+    Prepared prepare(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new InvalidImageException(400, "IMAGE_REQUIRED", "Image is required");
         }
@@ -48,13 +48,17 @@ public class ImageUploadService {
             throw new InvalidImageException(400, "IMAGE_UNSUPPORTED_TYPE",
                     "Only JPEG, PNG or WebP images are accepted");
         }
-        float[] vector;
+        return new Prepared(data, mime, sha256(data));
+    }
+
+    float[] embed(Prepared image, RunDeadline runDeadline) {
+        RunDeadline embeddingDeadline = runDeadline.remaining().compareTo(EMBED_TIMEOUT) <= 0
+                ? runDeadline : RunDeadline.after(EMBED_TIMEOUT);
         try {
-            vector = embedder.embedImage(data, mime, RunDeadline.after(EMBED_TIMEOUT));
-        } catch (RuntimeException e) {
+            return embedder.embedImage(image.data(), image.mime(), embeddingDeadline);
+        } catch (RuntimeException ex) {
             throw new InvalidImageException(503, "IMAGE_EMBEDDING_FAILED", "Image search is temporarily unavailable");
         }
-        return new Prepared(vector, sha256(data));
     }
 
     static String detectMime(byte[] d) {

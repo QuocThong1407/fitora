@@ -3,7 +3,6 @@ package vn.fitora.infrastructure.ai;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
@@ -13,12 +12,12 @@ import vn.fitora.core.Message;
 import vn.fitora.core.MessageRole;
 
 public class GeminiLlmClient implements LlmClient {
-    private final RestClient restClient;
+    private final GeminiHttp http;
     private final String model;
     private final JsonMapper mapper = JsonMapper.builder().build();
 
-    public GeminiLlmClient(RestClient restClient, String model) {
-        this.restClient = restClient;
+    GeminiLlmClient(GeminiHttp http, String model) {
+        this.http = http;
         this.model = model;
     }
 
@@ -47,8 +46,8 @@ public class GeminiLlmClient implements LlmClient {
                     .put("text", String.join("\n\n", system));
         }
 
-        String response = GeminiHttp.post(
-                restClient, "/models/{model}:generateContent", model, mapper.writeValueAsString(body), timeout);
+        String response = http.post(
+                "/models/{model}:generateContent", model, mapper.writeValueAsString(body), timeout);
 
         StringBuilder text = new StringBuilder();
         for (JsonNode part : mapper.readTree(response).path("candidates").path(0).path("content").path("parts")) {

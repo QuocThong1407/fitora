@@ -1,5 +1,6 @@
 package vn.fitora.infrastructure.conversation;
 
+import com.zaxxer.hikari.HikariDataSource;
 import java.time.Duration;
 import java.util.UUID;
 import javax.sql.DataSource;
@@ -78,5 +79,71 @@ class MultiInstanceRunsIT {
         assertThat(a.interruptRunning()).isEqualTo(1);
         assertThat(a.find(owner, runA).orElseThrow().status()).isEqualTo("INTERRUPTED");
         assertThat(b.find(owner, runB).orElseThrow().status()).isEqualTo("RUNNING");
+    }
+
+    @Test void replacedGenerationCannotStartOrCompleteRuns() throws Exception {
+        setUp("multi_fencing");
+        var oldIdentity = new InstanceIdentityGuard(ds, "fenced-instance");
+        oldIdentity.acquire();
+        var tx = new TransactionTemplate(new DataSourceTransactionManager(ds));
+        var oldStore = new JdbcConversationStore(jdbc, tx, "fenced-instance", Duration.ofMinutes(2), 3000, 1000, oldIdentity);
+        UUID oldRun = UUID.randomUUID();
+        oldStore.begin(owner, session, oldRun, true, "first", 20);
+        assertThat(jdbc.queryForObject("SELECT pg_terminate_backend(pid) FROM pg_locks WHERE locktype='advisory' AND granted AND database=(SELECT oid FROM pg_database WHERE datname=current_database())", Boolean.class)).isTrue();
+        var newIdentity = new InstanceIdentityGuard(ds, "fenced-instance");
+        newIdentity.acquire();
+        try {
+            assertThatThrownBy(() -> oldStore.complete(owner, session, oldRun, "agent", "stale reply"))
+                    .isInstanceOf(vn.fitora.core.RunPersistenceException.class);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM agent.messages WHERE conversation_id=? AND role='ASSISTANT'", Integer.class, session)).isZero();
+            assertThatThrownBy(() -> oldStore.begin(owner, UUID.randomUUID(), UUID.randomUUID(), true, "stale", 20))
+                    .isInstanceOf(vn.fitora.core.RunPersistenceException.class);
+        } finally { newIdentity.release(); }
+    }
+
+    @Test void generationTakeoverWaitsForExistingTransaction() throws Exception {
+        setUp("multi_fencing_race");
+        var previous = new InstanceIdentityGuard(ds, "race-instance");
+        previous.acquire();
+        try (var transaction = ds.getConnection(); var executor = java.util.concurrent.Executors.newSingleThreadExecutor()) {
+            transaction.setAutoCommit(false);
+            try (var statement = transaction.prepareStatement("SELECT generation FROM agent.instance_ownership WHERE instance_id=? FOR SHARE")) {
+                statement.setString(1, "race-instance");
+                try (var row = statement.executeQuery()) { assertThat(row.next()).isTrue(); }
+            }
+            previous.release();
+            var entered = new java.util.concurrent.CountDownLatch(1);
+            var next = new InstanceIdentityGuard(ds, "race-instance");
+            var takeover = executor.submit(() -> { entered.countDown(); next.acquire(); return next.generation(); });
+            assertThat(entered.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            assertThatThrownBy(() -> takeover.get(300, java.util.concurrent.TimeUnit.MILLISECONDS))
+                    .isInstanceOf(java.util.concurrent.TimeoutException.class);
+            transaction.commit();
+            assertThat(takeover.get(5, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(2L);
+            next.release();
+        }
+    }
+
+    @Test void releasingPooledIdentitySessionFreesItsConversationReservations() throws Exception {
+        setUp("multi_execution_release");
+        try (var pool = new HikariDataSource()) {
+            pool.setDataSource(ds);
+            pool.setMaximumPoolSize(2);
+            var first = new InstanceIdentityGuard(pool, "holder-a");
+            var second = new InstanceIdentityGuard(pool, "holder-b");
+            try {
+                first.acquire();
+                second.acquire();
+                assertThat(first.tryReserveExecution(session)).isPresent();
+                assertThat(second.tryReserveExecution(session)).isEmpty();
+
+                first.release();
+
+                second.tryReserveExecution(session).orElseThrow().run();
+            } finally {
+                second.release();
+                first.release();
+            }
+        }
     }
 }

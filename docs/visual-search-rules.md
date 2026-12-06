@@ -5,7 +5,7 @@ Nguồn: `VisualSearchAgent`, `ImageUploadService`, `JdbcProductRetriever`, `Inf
 
 ## 1. Luồng
 
-1. Bootstrap nhận ảnh (`ImageUploadService.prepare`): kiểm tra rồi đổi thành vector bằng `ImageEmbedder` (model `gemini-embedding-2`). Không ghi ảnh ra đĩa.
+1. Bootstrap kiểm tra ảnh và tính SHA-256 trong bộ nhớ. Sau khi Core kiểm tra quyền hội thoại, mã yêu cầu, lượt đang chạy và sức chứa, worker của run mới gọi `ImageEmbedder` (model `gemini-embedding-2`).
 2. Classifier thấy có ảnh đính kèm thì trả ngay intent `visual_search` (không hỏi LLM).
 3. `VisualSearchAgent` lấy vector của ảnh đầu tiên (ảnh sau bị bỏ), tìm TOP_K=5, không lọc giới/giá.
 4. Chỉ giữ món có điểm >= MIN_SCORE (0,35).
@@ -30,8 +30,8 @@ Nguồn: `VisualSearchAgent`, `ImageUploadService`, `JdbcProductRetriever`, `Inf
 | Embed ảnh thất bại | IMAGE_EMBEDDING_FAILED | 503 |
 
 - Loại ảnh nhận dạng bằng byte đầu của file, không tin tên file hay Content-Type.
-- Hạn embed ảnh: 20 giây.
-- Trả thêm SHA-256 của ảnh gốc; `ConversationService` dùng nó để cùng `requestId` với ảnh khác không bị coi là gửi lại.
+- Embedding dùng tối đa 20 giây trong deadline của run. Khi hết deadline chung, API trả HTTP 504 `RUN_TIMED_OUT` nếu ghi trạng thái thành công.
+- Core dùng SHA-256 của ảnh gốc để phân biệt gửi lại và dùng cùng `requestId` với ảnh khác. Khi embedding lỗi sau admission, run được lưu là `FAILED` và tra cứu được bằng `requestId` nếu client đã gửi mã này.
 
 ## 4. Ngưỡng 0,35
 
