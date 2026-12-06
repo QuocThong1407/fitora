@@ -1,5 +1,6 @@
 package vn.fitora.infrastructure.conversation;
 
+import com.zaxxer.hikari.HikariDataSource;
 import java.time.Duration;
 import java.util.UUID;
 import javax.sql.DataSource;
@@ -120,6 +121,29 @@ class MultiInstanceRunsIT {
             transaction.commit();
             assertThat(takeover.get(5, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(2L);
             next.release();
+        }
+    }
+
+    @Test void releasingPooledIdentitySessionFreesItsConversationReservations() throws Exception {
+        setUp("multi_execution_release");
+        try (var pool = new HikariDataSource()) {
+            pool.setDataSource(ds);
+            pool.setMaximumPoolSize(2);
+            var first = new InstanceIdentityGuard(pool, "holder-a");
+            var second = new InstanceIdentityGuard(pool, "holder-b");
+            try {
+                first.acquire();
+                second.acquire();
+                assertThat(first.tryReserveExecution(session)).isPresent();
+                assertThat(second.tryReserveExecution(session)).isEmpty();
+
+                first.release();
+
+                second.tryReserveExecution(session).orElseThrow().run();
+            } finally {
+                second.release();
+                first.release();
+            }
         }
     }
 }

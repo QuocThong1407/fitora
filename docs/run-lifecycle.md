@@ -10,7 +10,7 @@ Trạng thái gồm `RUNNING`, `COMPLETED`, `FAILED`, `TIMED_OUT` và `INTERRUPT
 
 Advisory lock chỉ tồn tại khi phiên PostgreSQL giữ khóa còn hoạt động. Tiến trình chạy qua `main` theo dõi kết nối giữ khóa mỗi 2 giây; khi kiểm tra thất bại, ứng dụng đánh dấu readiness từ chối traffic và bắt đầu dừng, với dừng cưỡng bức sau 5 giây nếu shutdown bị treo. Các transaction run kiểm tra generation của instance trong database; sau khi instance mới tiếp quản generation, transaction của instance cũ bị từ chối. Các transaction đã hoàn thành trước khi tiếp quản vẫn có thể đã commit. Kết quả commit có thể không xác định khi mất kết nối; client dùng requestId hoặc runId để tra cứu khi có thể.
 
-Việc phát hiện mất session không tức thời và không bảo đảm hủy ngay lời gọi bên ngoài. Khi phục hồi các run cũ có ID null, các phiên bản cũ phải không còn xử lý run. Lease và giữ hội thoại sau timeout vẫn cần hoàn thiện cho nhiều instance; cấu hình ID khác nhau và fencing theo instance chưa đủ bảo đảm toàn bộ luồng chat an toàn khi chạy nhiều instance. Cơ chế chưa bao phủ mọi cách khởi động ứng dụng ngoài entry point `main`.
+PostgreSQL giải phóng các khóa theo hội thoại khi phiên giữ khóa kết thúc. Trong khoảng chờ phát hiện mất phiên, worker hoặc lời gọi bên ngoài có thể tiếp tục chạy. Các backend phục vụ chat trên cùng database cần cùng hỗ trợ khóa hội thoại. Khi phục hồi các run cũ có ID null, các tiến trình từ phiên bản cũ phải đã dừng xử lý run. Watchdog hiện được thiết lập trong entry point `main`.
 
 Khi phát hiện mất session, runtime ngừng tiếp nhận run mới và gửi lệnh ngắt các worker đã đăng ký. API chat có thể trả HTTP 503 `INSTANCE_UNAVAILABLE` hoặc mất kết nối khi tiến trình dừng. Instance thay thế cùng ID đánh dấu các run còn `RUNNING` thành `INTERRUPTED`. Lệnh ngắt worker không bảo đảm dịch vụ bên ngoài dừng ngay.
 
@@ -36,7 +36,9 @@ Log dùng `runId`, `conversationId`, trạng thái và thời gian, không ghi n
 
 ## Admission
 
-Mỗi instance mặc định giữ tối đa 10 chỗ xử lý, cấu hình bằng `FITORA_RUN_CAPACITY`. Nếu hội thoại đang bận, API trả `CONVERSATION_BUSY` trước khi xét quá tải. Nếu hết chỗ, API trả HTTP 503 với mã `RUN_OVERLOADED`, không tạo run hoặc ghi tin nhắn. Một worker chưa dừng sau timeout tiếp tục chiếm chỗ. Xem [thiết kế admission](thiet-ke-admission.md).
+Mỗi instance mặc định giữ tối đa 10 chỗ xử lý, cấu hình bằng `FITORA_RUN_CAPACITY`. Backend giữ advisory lock theo hội thoại trên phiên PostgreSQL đang giữ định danh instance. Nếu hội thoại bận trên bất kỳ backend nào dùng chung database, API trả HTTP 409 `CONVERSATION_BUSY` trước khi xét quá tải. Nếu hết chỗ, API trả HTTP 503 `RUN_OVERLOADED`. Hai phản hồi từ chối này không tạo run hoặc ghi tin nhắn.
+
+Khóa hội thoại và chỗ xử lý được nhả sau khi phần xử lý request và worker đều kết thúc. Trạng thái `TIMED_OUT` vẫn được lưu và trả về ngay cả khi worker chưa thoát. Khóa dùng phiên PostgreSQL đã có sẵn và không giữ transaction mở trong lúc gọi provider. Xem [thiết kế admission](thiet-ke-admission.md).
 
 Chat ảnh chỉ kiểm tra định dạng và băm nội dung trước admission. Worker đã qua admission gọi embedding trong deadline của run. Nếu embedding lỗi, API giữ HTTP 503 `IMAGE_EMBEDDING_FAILED` và lưu run `FAILED`. Client đã gửi `requestId` có thể dùng mã này để tra cứu.
 

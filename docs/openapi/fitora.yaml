@@ -481,7 +481,7 @@ paths:
                       status: { const: 404 }
                       code: { const: CONVERSATION_NOT_FOUND }
         '409':
-          description: Conversation busy, request already accepted, or request ID reused for different input.
+          description: The conversation has an active worker, the request is already accepted, or the request ID was reused for different input.
           content:
             application/problem+json:
               schema:
@@ -622,7 +622,7 @@ paths:
                       status: { const: 404 }
                       code: { const: CONVERSATION_NOT_FOUND }
         '409':
-          description: Conversation busy, request already accepted, or request ID reused for different input.
+          description: The conversation has an active worker, the request is already accepted, or the request ID was reused for different input.
           content:
             application/problem+json:
               schema:

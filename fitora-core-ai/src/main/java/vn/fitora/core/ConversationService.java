@@ -23,8 +23,8 @@ import java.util.function.Function;
 import java.util.function.IntSupplier;
 
 /**
- * Synchronous conversation slice. Active turns are coordinated within one
- * instance.
+ * Synchronous conversation slice. Active turns retain their reservation until
+ * both the request and the worker finish.
  */
 public final class ConversationService {
     private static final System.Logger LOG = System.getLogger(ConversationService.class.getName());
@@ -121,6 +121,13 @@ public final class ConversationService {
             }
         }
         try {
+            if (!accepting) throw new InstanceUnavailableException();
+            var reservation = runs.tryReserveExecution(sessionId);
+            if (reservation.isEmpty()) {
+                observe(observer::busy);
+                throw new ConversationException(ConversationException.Reason.BUSY);
+            }
+            token.reserved(reservation.get());
             if (!accepting) throw new InstanceUnavailableException();
             if (!permits.tryAcquire()) {
                 observe(observer::overloaded);
@@ -248,9 +255,14 @@ public final class ConversationService {
         private boolean permitHeld;
         private boolean lingeringWorker;
         private FutureTask<?> task;
+        private Runnable releaseExecution;
 
         private Lease(UUID session) {
             this.session = session;
+        }
+
+        synchronized void reserved(Runnable releaseExecution) {
+            this.releaseExecution = releaseExecution;
         }
 
         synchronized void acquired() {
@@ -290,11 +302,21 @@ public final class ConversationService {
 
         private void release() {
             if (ownerDone && workerDone) {
-                if (permitHeld) {
-                    permitHeld = false;
-                    permits.release();
+                Runnable release = releaseExecution;
+                releaseExecution = null;
+                boolean interrupted = Thread.interrupted();
+                try {
+                    if (release != null) release.run();
+                } catch (RunPersistenceException ex) {
+                    LOG.log(System.Logger.Level.WARNING, "Could not release conversation execution for {0}.", session);
+                } finally {
+                    if (permitHeld) {
+                        permitHeld = false;
+                        permits.release();
+                    }
+                    active.remove(session, this);
+                    if (interrupted) Thread.currentThread().interrupt();
                 }
-                active.remove(session, this);
             }
         }
     }

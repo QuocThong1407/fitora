@@ -97,6 +97,12 @@ public final class JdbcConversationStore implements ConversationStore, RunStore 
     }
 
     @Override
+    public Optional<Runnable> tryReserveExecution(UUID conversation) {
+        return identity == null ? RunStore.super.tryReserveExecution(conversation)
+                : identity.tryReserveExecution(conversation);
+    }
+
+    @Override
     public List<Message> begin(UUID userId, UUID sessionId, boolean create, String message, int limit) {
         return bounded(null, sessionId, () -> {
             if (create) {
