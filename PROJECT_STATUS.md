@@ -1,11 +1,13 @@
 # FITORA Project Status
 
 Last updated: 2026-12-06
-Source reviewed: Cross-instance admission on `feat/multi-instance-resilience` at `7df437b`, plus the local two-backend Compose configuration.
+Source reviewed: Two-backend Compose (`ae94309`), the Gemini circuit breaker (`ddea66d`), and its HTTP-stub tests (`2f4cc15`) on `feat/multi-instance-resilience`.
 
 ## Current milestone
 
-The Java 21 Docker image and two-backend Compose overlay are ready for local verification and load-test preparation. The overlay starts `backend-a` and `backend-b` on separate loopback ports with stable IDs, a shared PostgreSQL database, and the same JWT signing key. The local smoke run verified HTTP traffic on both backends. VM deployment remains pending. See [two-backend setup](docs/thu-nghiem-hai-backend.md).
+The Java 21 Docker image and two-backend Compose overlay start `backend-a` and `backend-b` on separate loopback ports with stable IDs, a shared PostgreSQL database, and the same JWT signing key. The local smoke run verified HTTP traffic on both backends. The project owner assigned VM deployment and load testing to the teammate who will run the test on their own VM. See [two-backend setup](docs/thu-nghiem-hai-backend.md).
+
+The Gemini transport uses a shared Resilience4j circuit breaker for chat, text embedding, and image embedding within each backend process. It tracks outbound attempts, opens at 50% failures after at least 5 outcomes in a 10-call window, and allows 2 probes after 30 seconds. Open-circuit rejection stops retries for that operation. State transitions are logged. See [Gemini deadline and retry design](docs/thiet-ke-deadline-retry.md#circuit-breaker-của-gemini).
 
 The HTTP regression reproduced a second instance admitting a turn after the first run was persisted as `TIMED_OUT` while its worker was still alive. Each conversation now holds an advisory lock on the existing V14 identity session. Core releases it when both the request and worker finish. The second backend returns `CONVERSATION_BUSY` during that interval and can admit the same request ID after the worker exits. Tests also exercise unrelated conversations during the hold and cleanup when the identity connection is returned to a pool.
 
@@ -45,6 +47,8 @@ The modular foundation, public catalog search, unified product storage, and an i
 
 ## Verification
 
+- Gemini circuit breaker on 2026-12-06: the focused Maven test run passed 10 tests, including two new HTTP-stub scenarios for opening, retry rejection, shared protection, probe failure and recovery, and ignored failures. `.\scripts\dev.ps1 test` passed 130 tests. `.\scripts\dev.ps1 verify` passed 130 fast and 79 integration tests with JaCoCo, including the five process-restart tests. The filtered Maven dependency tree and the packaged application JAR confirmed Resilience4j 2.3.0. The merged Compose configuration resolved all three services with sample environment values. `git diff --check` passed. Live Gemini and VM deployment remain unverified.
+
 - Two-backend Compose on 2026-12-06: the base `docker compose -f compose.yaml config --services` returned only PostgreSQL. The merged `docker compose -f compose.yaml -f compose.multi-instance.yaml config --quiet` and `up -d --build --wait --wait-timeout 180` passed in an isolated local project. Both backend readiness probes returned `UP`. With the mock provider, authenticated chat returned HTTP 200 on both backend ports, B resumed A's conversation and read both messages, and PostgreSQL recorded a separate `COMPLETED` run for each instance ID. The disposable project and test volume were removed after verification.
 - Cross-instance timeout admission on 2026-12-06: `CrossInstanceAdmissionIT` reproduced HTTP 200 from the second backend before the fix and passed with HTTP 409 after it. The focused Maven `verify` also passed `AdmissionTest`, `ModuleArchitectureTest`, `RunAdmissionIT`, and `MultiInstanceRunsIT`. `.\scripts\dev.ps1 test` passed 128 tests. `.\scripts\dev.ps1 verify` passed 128 fast and 79 integration tests with JaCoCo, including pooled-session cleanup and all five process-restart tests. `git diff --check` passed.
 - V14 admission and lock loss on 2026-12-06: `.\scripts\dev.ps1 test` passed 128 tests and `.\scripts\dev.ps1 verify` passed 128 fast and 77 integration tests with JaCoCo. Focused Maven runs also passed the image admission and in-flight lock-loss tests. `git diff --check` passed.
@@ -73,7 +77,7 @@ The modular foundation, public catalog search, unified product storage, and an i
 
 ## Next action
 
-Deploy the verified Compose topology to the designated VM. Repeat the two-port HTTP smoke check there before running a benchmark.
+Share the committed branch with the load tester. The load tester will deploy on their VM, repeat the two-port HTTP smoke check before benchmarking, and validate the initial circuit breaker thresholds with real Gemini traffic when credentials are available.
 
 Validate how a second instance handles a conversation during a loss of the first instance's PostgreSQL session. Record the observed recovery timing and any remaining overlap with external work.
 

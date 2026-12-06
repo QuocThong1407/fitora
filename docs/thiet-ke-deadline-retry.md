@@ -26,6 +26,14 @@ Mỗi thao tác model chỉ được tối đa hai lần gọi tổng cộng, ba
 
 Không retry chồng lớp: Gemini adapter không được âm thầm retry ngoài ngân sách của Core. RequestId ngăn tạo trùng run, không đảm bảo provider không xử lý hoặc tính phí nhiều lần. Tool có tác dụng phụ không tự retry; chỉ xem xét khi contract chứng minh an toàn lặp. Embedding dùng ngoài run, như seed, cần chính sách riêng rõ ràng và không được âm thầm áp đặt deadline chat.
 
+## Circuit breaker của Gemini
+
+Mỗi tiến trình backend có một circuit breaker Resilience4j dùng chung cho chat, embedding văn bản và embedding ảnh qua Gemini. Breaker tính từng lần gọi HTTP, gồm cả lần retry. Cửa sổ theo dõi 10 lần gọi gần nhất, tính từ khi có ít nhất 5 kết quả hợp lệ. Breaker mở khi tỷ lệ lỗi đạt 50%. HTTP 429, HTTP 5xx và lỗi kết nối hoặc đọc HTTP được tính là lỗi. Các lỗi HTTP khác, thao tác bị hủy và deadline đã hết trước khi gửi request không tham gia cửa sổ.
+
+Trong 30 giây ở trạng thái mở, các lượt gọi Gemini bị từ chối ngay tại adapter. Từ chối này kết thúc retry của thao tác đó. Sau khoảng chờ, hai lượt gọi kế tiếp được dùng để thăm dò. Cả hai thành công thì breaker đóng. Nếu tỷ lệ lỗi thăm dò đạt 50%, breaker lại mở. Backend ghi log khi trạng thái thay đổi để đối chiếu trong lúc load test.
+
+Mỗi backend trong Compose tự theo dõi lỗi và có thể chuyển trạng thái ở thời điểm khác nhau. PostgreSQL tiếp tục lưu hội thoại và run, còn trạng thái breaker nằm trong bộ nhớ của tiến trình.
+
 ## Kiểm chứng và giới hạn
 
 Kiểm thử đồng hồ/ngân sách và số outbound attempt với provider stub: thành công sau lỗi tạm thời, lỗi vĩnh viễn, deadline hết trong lúc chờ, Retry-After vượt ngân sách, interrupt và dữ liệu không hợp lệ. Kiểm tra deadline ở bước classifier, model, embedding và truy vấn liên quan; kết quả muộn không được hoàn tất run; giữ isolation giữa hội thoại. Kiểm thử PostgreSQL thật cho migration/upgrade, transition và rollback; kiểm thử HTTP 504, OpenAPI và quyền tra cứu. Kiểm tra logs không chứa token hoặc nội dung hội thoại.
