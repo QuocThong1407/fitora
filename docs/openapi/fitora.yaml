@@ -504,7 +504,7 @@ paths:
                       status: { const: 500 }
                       code: { const: INTERNAL_ERROR }
         '503':
-          description: Agent processing failed after admission, or run capacity is exhausted before admission.
+          description: Agent processing failed, run capacity is exhausted, persistence is unavailable, or the instance is stopping.
           content:
             application/problem+json:
               schema:
@@ -523,6 +523,11 @@ paths:
                         properties:
                           status: { const: 503 }
                           code: { const: RUN_OVERLOADED }
+                      - type: object
+                        required: [code]
+                        properties:
+                          status: { const: 503 }
+                          code: { const: INSTANCE_UNAVAILABLE }
                       - type: object
                         required: [code]
                         properties:
@@ -619,7 +624,7 @@ paths:
                   - $ref: '#/components/schemas/Problem'
                   - properties:
                       status: { const: 503 }
-                      code: { enum: [RUN_FAILED, RUN_OVERLOADED] }
+                      code: { enum: [RUN_FAILED, RUN_OVERLOADED, RUN_PERSISTENCE_UNAVAILABLE, INSTANCE_UNAVAILABLE] }
   /api/catalog/products:
     get:
       tags: [Catalog]

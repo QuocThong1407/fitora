@@ -15,10 +15,16 @@ import vn.fitora.core.RunTimedOutException;
 import vn.fitora.core.RunOverloadedException;
 import vn.fitora.core.RunPersistenceException;
 import vn.fitora.core.DuplicateRunRequestException;
+import vn.fitora.core.InstanceUnavailableException;
 
 @RestControllerAdvice(assignableTypes = { ChatController.class, ChatImageController.class })
 public class ChatExceptionHandler {
     private static final System.Logger LOG = System.getLogger(ChatExceptionHandler.class.getName());
+
+    @ExceptionHandler(InstanceUnavailableException.class)
+    ResponseEntity<ProblemDetail> unavailable(InstanceUnavailableException ex) {
+        return ApiProblemResponses.of(HttpStatus.SERVICE_UNAVAILABLE, "INSTANCE_UNAVAILABLE", "Instance is temporarily unavailable.");
+    }
 
     @ExceptionHandler(InvalidImageException.class)
     ResponseEntity<ApiError> invalidImage(InvalidImageException ex) {

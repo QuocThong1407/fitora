@@ -13,6 +13,35 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class AdmissionTest {
+    @Test void stoppingAdmissionInterruptsWorkerAndRejectsNewRun() throws Exception {
+        var entered = new CountDownLatch(1);
+        var interrupted = new CountDownLatch(1);
+        ConversationStore store = new ConversationStore() {
+            public void verifyAccess(UUID u, UUID c) { }
+            public List<Message> begin(UUID u, UUID c, boolean create, String text, int limit) { return List.of(); }
+            public void appendAssistant(UUID u, UUID c, String text) { }
+        };
+        Agent agent = new Agent() {
+            public String name() { return "test"; }
+            public Set<String> supportedIntents() { return Set.of("test"); }
+            public AgentResponse handle(AgentRequest r) {
+                entered.countDown();
+                try { new CountDownLatch(1).await(); } catch (InterruptedException ex) { interrupted.countDown(); Thread.currentThread().interrupt(); }
+                return new AgentResponse("ok", AgentResponseType.TEXT, Map.of(), Map.of());
+            }
+        };
+        var service = new ConversationService(store, RunTestSupport.runs(store),
+                new AgentOrchestrator(List.of(agent), (r, intents) -> "test"), RunTestSupport.observer());
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var run = executor.submit(() -> service.chat(UUID.randomUUID(), null, "hold"));
+            assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
+            service.stopAccepting();
+            assertThat(interrupted.await(5, TimeUnit.SECONDS)).isTrue();
+            assertThatThrownBy(() -> run.get(5, TimeUnit.SECONDS)).hasCauseInstanceOf(InstanceUnavailableException.class);
+            assertThatThrownBy(() -> service.chat(UUID.randomUUID(), null, "later")).isInstanceOf(InstanceUnavailableException.class);
+        }
+    }
+
     @Test void failedBeginReleasesTheOnlyPermit() {
         var attempts = new java.util.concurrent.atomic.AtomicInteger();
         ConversationStore store = new ConversationStore() {
