@@ -47,7 +47,10 @@ public class ChatExceptionHandler {
     }
 
     @ExceptionHandler(RunFailedException.class)
-    ResponseEntity<ProblemDetail> runFailure(RunFailedException ex) {
+    ResponseEntity<?> runFailure(RunFailedException ex) {
+        if (ex.getCause() instanceof InvalidImageException imageFailure) {
+            return invalidImage(imageFailure);
+        }
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
                 "Run failed; please try again later.");
         problem.setProperty("code", "RUN_FAILED");

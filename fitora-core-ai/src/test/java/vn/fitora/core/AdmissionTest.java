@@ -8,6 +8,8 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -39,6 +41,61 @@ class AdmissionTest {
             assertThat(interrupted.await(5, TimeUnit.SECONDS)).isTrue();
             assertThatThrownBy(() -> run.get(5, TimeUnit.SECONDS)).hasCauseInstanceOf(InstanceUnavailableException.class);
             assertThatThrownBy(() -> service.chat(UUID.randomUUID(), null, "later")).isInstanceOf(InstanceUnavailableException.class);
+        }
+    }
+
+    @Test void stoppingDuringAttachmentWorkPreventsLaterAgentExecution() throws Exception {
+        var entered = new CountDownLatch(1);
+        var interrupted = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var worker = new AtomicReference<Thread>();
+        var routed = new AtomicBoolean();
+        ConversationStore store = new ConversationStore() {
+            public void verifyAccess(UUID u, UUID c) { }
+            public List<Message> begin(UUID u, UUID c, boolean create, String text, int limit) { return List.of(); }
+            public void appendAssistant(UUID u, UUID c, String text) { }
+        };
+        Agent agent = new Agent() {
+            public String name() { return "test"; }
+            public Set<String> supportedIntents() { return Set.of("test"); }
+            public AgentResponse handle(AgentRequest request) { throw new AssertionError("Unexpected agent call"); }
+        };
+        var service = new ConversationService(store, RunTestSupport.runs(store),
+                new AgentOrchestrator(List.of(agent), (r, intents) -> {
+                    routed.set(true);
+                    return "test";
+                }), RunTestSupport.observer());
+        UUID user = UUID.randomUUID();
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var run = executor.submit(() -> service.chatWithAttachments(user, null, "hold", null, "digest", deadline -> {
+                worker.set(Thread.currentThread());
+                entered.countDown();
+                try {
+                    release.await(10, TimeUnit.SECONDS);
+                } catch (InterruptedException ex) {
+                    interrupted.countDown();
+                    try {
+                        release.await(10, TimeUnit.SECONDS);
+                    } catch (InterruptedException again) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+                return List.of(new float[1]);
+            }));
+            try {
+                assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
+                service.stopAccepting();
+                assertThat(interrupted.await(5, TimeUnit.SECONDS)).isTrue();
+                assertThatThrownBy(() -> run.get(5, TimeUnit.SECONDS))
+                        .hasCauseInstanceOf(InstanceUnavailableException.class);
+                assertThatThrownBy(() -> service.chatWithAttachments(user, null, "new", null, "digest", deadline -> {
+                    throw new AssertionError("Unexpected attachment call");
+                })).isInstanceOf(InstanceUnavailableException.class);
+            } finally {
+                release.countDown();
+            }
+            assertThat(worker.get().join(Duration.ofSeconds(5))).isTrue();
+            assertThat(routed).isFalse();
         }
     }
 

@@ -40,8 +40,9 @@ public class ChatImageController {
             throw new InvalidImageException(400, "VALIDATION_ERROR", "message must be at most 4000 characters");
         }
         ImageUploadService.Prepared prepared = images.prepare(image);
-        ConversationService.Result result = conversations.chat(
-                userId, sessionId, text, requestId, List.of(prepared.vector()), prepared.digest());
+        ConversationService.Result result = conversations.chatWithAttachments(
+                userId, sessionId, text, requestId, prepared.digest(),
+                deadline -> List.of(images.embed(prepared, deadline)));
         AgentResponse response = result.response();
         String agent = String.valueOf(response.metadata().getOrDefault("agent", "unknown"));
         return new ChatResponse(result.sessionId(), result.runId(), agent, response.text(), response.data());

@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.FutureTask;
@@ -18,6 +19,7 @@ import java.util.concurrent.TimeoutException;
 import java.time.Duration;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 import java.util.function.IntSupplier;
 
 /**
@@ -85,18 +87,20 @@ public final class ConversationService {
         return chat(userId, requestedSessionId, message, requestId, null, null);
     }
 
-    /**
-     * attachments: image vectors (nullable). attachmentDigest: hash of the original
-     * image bytes (nullable),
-     * used only so that the same requestId with a different image is not treated as
-     * a retry.
-     */
     public Result chat(UUID userId, UUID requestedSessionId, String message, UUID requestId,
             List<float[]> attachments, String attachmentDigest) {
+        List<float[]> vectors = attachments == null ? List.of() : List.copyOf(attachments);
+        return chatWithAttachments(userId, requestedSessionId, message, requestId, attachmentDigest,
+                deadline -> vectors);
+    }
+
+    /** The digest is available for deduplication before attachment work can start. */
+    public Result chatWithAttachments(UUID userId, UUID requestedSessionId, String message, UUID requestId,
+            String attachmentDigest, Function<RunDeadline, List<float[]>> loadAttachments) {
         Objects.requireNonNull(userId);
         Objects.requireNonNull(message);
+        Objects.requireNonNull(loadAttachments);
         if (!accepting) throw new InstanceUnavailableException();
-        List<float[]> images = attachments == null ? List.of() : List.copyOf(attachments);
         boolean create = requestedSessionId == null;
         UUID sessionId = create ? UUID.randomUUID() : requestedSessionId;
         if (!create)
@@ -141,9 +145,13 @@ public final class ConversationService {
             try {
                 AgentResponse response;
                 try {
-                    AgentRequest request = new AgentRequest(userId, sessionId, message,
-                            new ConversationContext(sessionId, userId, context), images, deadline);
-                    FutureTask<AgentResponse> task = new FutureTask<>(() -> orchestrator.handle(request)) {
+                    FutureTask<AgentResponse> task = new FutureTask<>(() -> {
+                        checkWorker(deadline);
+                        var attachments = loadAttachments.apply(deadline);
+                        checkWorker(deadline);
+                        return orchestrator.handle(new AgentRequest(userId, sessionId, message,
+                                new ConversationContext(sessionId, userId, context), attachments, deadline));
+                    }) {
                         @Override
                         public void run() {
                             try {
@@ -184,7 +192,7 @@ public final class ConversationService {
                     outcome = "TIMED_OUT";
                     errorCode = "RUN_TIMED_OUT";
                     throw new RunTimedOutException(runId, sessionId);
-                } catch (java.util.concurrent.CancellationException | InstanceUnavailableException ex) {
+                } catch (CancellationException | InstanceUnavailableException ex) {
                     throw new InstanceUnavailableException();
                 } catch (RuntimeException ex) {
                     if (deadline.expired()) {
@@ -197,7 +205,7 @@ public final class ConversationService {
                     runs.fail(userId, sessionId, runId, null, "AGENT_FAILURE");
                     outcome = "FAILED";
                     errorCode = "AGENT_FAILURE";
-                    throw new RunFailedException(runId, sessionId);
+                    throw new RunFailedException(runId, sessionId, ex);
                 }
                 agent = String.valueOf(response.metadata().getOrDefault("agent", "unknown"));
                 if (deadline.expired()) {
@@ -226,6 +234,11 @@ public final class ConversationService {
         } finally {
             token.ownerFinished();
         }
+    }
+
+    private void checkWorker(RunDeadline deadline) {
+        if (!accepting || Thread.currentThread().isInterrupted()) throw new InstanceUnavailableException();
+        if (deadline.expired()) throw new RunDeadlineExceededException();
     }
 
     private final class Lease {
