@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.FutureTask;
@@ -18,11 +19,12 @@ import java.util.concurrent.TimeoutException;
 import java.time.Duration;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 import java.util.function.IntSupplier;
 
 /**
- * Synchronous conversation slice. Active turns are coordinated within one
- * instance.
+ * Synchronous conversation slice. Active turns retain their reservation until
+ * both the request and the worker finish.
  */
 public final class ConversationService {
     private static final System.Logger LOG = System.getLogger(ConversationService.class.getName());
@@ -38,7 +40,16 @@ public final class ConversationService {
     private final AtomicInteger lingering = new AtomicInteger();
     private final IntSupplier occupiedMetric;
     private final IntSupplier lingeringMetric;
-    private final ConcurrentMap<UUID, Object> active = new ConcurrentHashMap<>();
+    private final ConcurrentMap<UUID, Lease> active = new ConcurrentHashMap<>();
+    private volatile boolean accepting = true;
+    private final Object admissionGate = new Object();
+
+    public void stopAccepting() {
+        synchronized (admissionGate) {
+            accepting = false;
+            active.values().forEach(Lease::cancelWorker);
+        }
+    }
 
     public ConversationService(ConversationStore store, RunStore runs, AgentOrchestrator orchestrator,
             RunObserver observer) {
@@ -76,17 +87,20 @@ public final class ConversationService {
         return chat(userId, requestedSessionId, message, requestId, null, null);
     }
 
-    /**
-     * attachments: image vectors (nullable). attachmentDigest: hash of the original
-     * image bytes (nullable),
-     * used only so that the same requestId with a different image is not treated as
-     * a retry.
-     */
     public Result chat(UUID userId, UUID requestedSessionId, String message, UUID requestId,
             List<float[]> attachments, String attachmentDigest) {
+        List<float[]> vectors = attachments == null ? List.of() : List.copyOf(attachments);
+        return chatWithAttachments(userId, requestedSessionId, message, requestId, attachmentDigest,
+                deadline -> vectors);
+    }
+
+    /** The digest is available for deduplication before attachment work can start. */
+    public Result chatWithAttachments(UUID userId, UUID requestedSessionId, String message, UUID requestId,
+            String attachmentDigest, Function<RunDeadline, List<float[]>> loadAttachments) {
         Objects.requireNonNull(userId);
         Objects.requireNonNull(message);
-        List<float[]> images = attachments == null ? List.of() : List.copyOf(attachments);
+        Objects.requireNonNull(loadAttachments);
+        if (!accepting) throw new InstanceUnavailableException();
         boolean create = requestedSessionId == null;
         UUID sessionId = create ? UUID.randomUUID() : requestedSessionId;
         if (!create)
@@ -99,11 +113,22 @@ public final class ConversationService {
                         existing.get().requestHash().equals(requestHash));
         }
         Lease token = new Lease(sessionId);
-        if (active.putIfAbsent(sessionId, token) != null) {
-            observe(observer::busy);
-            throw new ConversationException(ConversationException.Reason.BUSY);
+        synchronized (admissionGate) {
+            if (!accepting) throw new InstanceUnavailableException();
+            if (active.putIfAbsent(sessionId, token) != null) {
+                observe(observer::busy);
+                throw new ConversationException(ConversationException.Reason.BUSY);
+            }
         }
         try {
+            if (!accepting) throw new InstanceUnavailableException();
+            var reservation = runs.tryReserveExecution(sessionId);
+            if (reservation.isEmpty()) {
+                observe(observer::busy);
+                throw new ConversationException(ConversationException.Reason.BUSY);
+            }
+            token.reserved(reservation.get());
+            if (!accepting) throw new InstanceUnavailableException();
             if (!permits.tryAcquire()) {
                 observe(observer::overloaded);
                 throw new RunOverloadedException();
@@ -127,9 +152,13 @@ public final class ConversationService {
             try {
                 AgentResponse response;
                 try {
-                    AgentRequest request = new AgentRequest(userId, sessionId, message,
-                            new ConversationContext(sessionId, userId, context), images, deadline);
-                    FutureTask<AgentResponse> task = new FutureTask<>(() -> orchestrator.handle(request)) {
+                    FutureTask<AgentResponse> task = new FutureTask<>(() -> {
+                        checkWorker(deadline);
+                        var attachments = loadAttachments.apply(deadline);
+                        checkWorker(deadline);
+                        return orchestrator.handle(new AgentRequest(userId, sessionId, message,
+                                new ConversationContext(sessionId, userId, context), attachments, deadline));
+                    }) {
                         @Override
                         public void run() {
                             try {
@@ -139,12 +168,14 @@ public final class ConversationService {
                             }
                         }
                     };
-                    token.workerStarted();
-                    try {
-                        Thread.ofVirtual().name("fitora-run-" + runId).start(task);
-                    } catch (RuntimeException | Error ex) {
-                        token.workerFinished();
-                        throw ex;
+                    synchronized (admissionGate) {
+                        token.workerStarted(task);
+                        try {
+                            Thread.ofVirtual().name("fitora-run-" + runId).start(task);
+                        } catch (RuntimeException | Error ex) {
+                            token.workerFinished();
+                            throw ex;
+                        }
                     }
                     try {
                         response = task.get(deadline.remaining().toNanos(), TimeUnit.NANOSECONDS);
@@ -168,6 +199,8 @@ public final class ConversationService {
                     outcome = "TIMED_OUT";
                     errorCode = "RUN_TIMED_OUT";
                     throw new RunTimedOutException(runId, sessionId);
+                } catch (CancellationException | InstanceUnavailableException ex) {
+                    throw new InstanceUnavailableException();
                 } catch (RuntimeException ex) {
                     if (deadline.expired()) {
                         token.timedOut();
@@ -179,7 +212,7 @@ public final class ConversationService {
                     runs.fail(userId, sessionId, runId, null, "AGENT_FAILURE");
                     outcome = "FAILED";
                     errorCode = "AGENT_FAILURE";
-                    throw new RunFailedException(runId, sessionId);
+                    throw new RunFailedException(runId, sessionId, ex);
                 }
                 agent = String.valueOf(response.metadata().getOrDefault("agent", "unknown"));
                 if (deadline.expired()) {
@@ -210,23 +243,40 @@ public final class ConversationService {
         }
     }
 
+    private void checkWorker(RunDeadline deadline) {
+        if (!accepting || Thread.currentThread().isInterrupted()) throw new InstanceUnavailableException();
+        if (deadline.expired()) throw new RunDeadlineExceededException();
+    }
+
     private final class Lease {
         private final UUID session;
         private boolean ownerDone;
         private boolean workerDone = true;
         private boolean permitHeld;
         private boolean lingeringWorker;
+        private FutureTask<?> task;
+        private Runnable releaseExecution;
 
         private Lease(UUID session) {
             this.session = session;
+        }
+
+        synchronized void reserved(Runnable releaseExecution) {
+            this.releaseExecution = releaseExecution;
         }
 
         synchronized void acquired() {
             permitHeld = true;
         }
 
-        synchronized void workerStarted() {
+        synchronized void workerStarted(FutureTask<?> task) {
+            if (!accepting) throw new InstanceUnavailableException();
+            this.task = task;
             workerDone = false;
+        }
+
+        synchronized void cancelWorker() {
+            if (task != null) task.cancel(true);
         }
 
         synchronized void workerFinished() {
@@ -252,11 +302,21 @@ public final class ConversationService {
 
         private void release() {
             if (ownerDone && workerDone) {
-                if (permitHeld) {
-                    permitHeld = false;
-                    permits.release();
+                Runnable release = releaseExecution;
+                releaseExecution = null;
+                boolean interrupted = Thread.interrupted();
+                try {
+                    if (release != null) release.run();
+                } catch (RunPersistenceException ex) {
+                    LOG.log(System.Logger.Level.WARNING, "Could not release conversation execution for {0}.", session);
+                } finally {
+                    if (permitHeld) {
+                        permitHeld = false;
+                        permits.release();
+                    }
+                    active.remove(session, this);
+                    if (interrupted) Thread.currentThread().interrupt();
                 }
-                active.remove(session, this);
             }
         }
     }

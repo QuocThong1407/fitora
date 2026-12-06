@@ -3,7 +3,6 @@ package vn.fitora.infrastructure.ai;
 
 import java.time.Duration;
 import java.util.Base64;
-import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -14,13 +13,13 @@ import vn.fitora.core.RunDeadline;
 public class GeminiImageEmbeddingClient implements ImageEmbedder {
     private static final int DIMENSIONS = EmbeddingClient.DIMENSIONS;
 
-    private final RestClient restClient;
+    private final GeminiHttp http;
     private final String model;
     private final JsonMapper mapper = JsonMapper.builder().build();
     private final ProviderRetryPolicy retry = new ProviderRetryPolicy();
 
-    public GeminiImageEmbeddingClient(RestClient restClient, String model) {
-        this.restClient = restClient;
+    GeminiImageEmbeddingClient(GeminiHttp http, String model) {
+        this.http = http;
         this.model = model;
     }
 
@@ -49,7 +48,7 @@ public class GeminiImageEmbeddingClient implements ImageEmbedder {
     }
 
     private float[] attempt(String body, Duration timeout) {
-        String response = GeminiHttp.post(restClient, "/models/{model}:embedContent", model, body, timeout);
+        String response = http.post("/models/{model}:embedContent", model, body, timeout);
         JsonNode values = mapper.readTree(response).path("embedding").path("values");
         if (values.size() != DIMENSIONS) {
             throw new IllegalStateException(

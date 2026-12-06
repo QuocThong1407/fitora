@@ -1,19 +1,18 @@
 // fitora-infrastructure/src/main/java/vn/fitora/infrastructure/ai/GeminiEmbeddingClient.java
 package vn.fitora.infrastructure.ai;
 
-import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 import vn.fitora.core.EmbeddingClient;
 
 public class GeminiEmbeddingClient implements EmbeddingClient {
-    private final RestClient restClient;
+    private final GeminiHttp http;
     private final String model;
     private final JsonMapper mapper = JsonMapper.builder().build();
 
-    public GeminiEmbeddingClient(RestClient restClient, String model) {
-        this.restClient = restClient;
+    GeminiEmbeddingClient(GeminiHttp http, String model) {
+        this.http = http;
         this.model = model;
     }
 
@@ -28,8 +27,8 @@ public class GeminiEmbeddingClient implements EmbeddingClient {
         body.putObject("content").putArray("parts").addObject().put("text", text);
         body.put("outputDimensionality", DIMENSIONS);
 
-        String response = GeminiHttp.post(
-                restClient, "/models/{model}:embedContent", model, mapper.writeValueAsString(body), timeout);
+        String response = http.post(
+                "/models/{model}:embedContent", model, mapper.writeValueAsString(body), timeout);
 
         JsonNode values = mapper.readTree(response).path("embedding").path("values");
         if (values.size() != DIMENSIONS) {
