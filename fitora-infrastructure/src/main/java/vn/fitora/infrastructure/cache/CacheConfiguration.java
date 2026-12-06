@@ -4,6 +4,8 @@ package vn.fitora.infrastructure.cache;
 import com.hazelcast.config.Config;
 import com.hazelcast.core.Hazelcast;
 import com.hazelcast.core.HazelcastInstance;
+import java.util.Arrays;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
@@ -16,24 +18,49 @@ import vn.fitora.infrastructure.fashion.PostgresProductCatalogRepository;
 @ConditionalOnProperty(name = "fitora.cache.enabled", havingValue = "true", matchIfMissing = true)
 class CacheConfiguration {
 
-    /**
-     * Standalone member: no multicast, no TCP-IP join. Cluster join comes later.
-     */
+    /** Standalone member: no multicast, no TCP-IP join. */
     static Config buildConfig(int catalogTtlSeconds) {
+        return buildConfig(catalogTtlSeconds, List.of(), 5701);
+    }
+
+    /**
+     * With members ("host:port"), joins them over TCP-IP. Without members, stays
+     * standalone.
+     */
+    static Config buildConfig(int catalogTtlSeconds, List<String> members, int port) {
         Config config = new Config();
         config.setClusterName("fitora");
         config.setProperty("hazelcast.phone.home.enabled", "false");
-        config.getNetworkConfig().getJoin().getMulticastConfig().setEnabled(false);
-        config.getNetworkConfig().getJoin().getTcpIpConfig().setEnabled(false);
-        config.getNetworkConfig().getJoin().getAutoDetectionConfig().setEnabled(false);
+        var join = config.getNetworkConfig().getJoin();
+        join.getMulticastConfig().setEnabled(false);
+        join.getAutoDetectionConfig().setEnabled(false);
+        join.getTcpIpConfig().setEnabled(false);
+        if (!members.isEmpty()) {
+            config.getNetworkConfig().setPort(port).setPortAutoIncrement(false);
+            join.getTcpIpConfig().setEnabled(true);
+            members.forEach(join.getTcpIpConfig()::addMember);
+        }
         config.getMapConfig(CachingProductCatalogRepository.MAP_NAME).setTimeToLiveSeconds(catalogTtlSeconds);
         return config;
     }
 
+    static List<String> parseMembers(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(raw.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
+    }
+
     @Bean(destroyMethod = "shutdown")
     HazelcastInstance hazelcastInstance(
-            @Value("${fitora.cache.catalog-ttl-seconds:60}") int catalogTtlSeconds) {
-        return Hazelcast.newHazelcastInstance(buildConfig(catalogTtlSeconds));
+            @Value("${fitora.cache.catalog-ttl-seconds:60}") int catalogTtlSeconds,
+            @Value("${fitora.cache.members:}") String members,
+            @Value("${fitora.cache.port:5701}") int port,
+            @Value("${fitora.cache.embedding-ttl-seconds:86400}") int embeddingTtlSeconds,
+            @Value("${fitora.cache.embedding-max-entries:5000}") int embeddingMaxEntries) {
+        Config config = buildConfig(catalogTtlSeconds, parseMembers(members), port);
+        config.addMapConfig(EmbeddingCacheConfiguration.mapConfig(embeddingTtlSeconds, embeddingMaxEntries));
+        return Hazelcast.newHazelcastInstance(config);
     }
 
     @Bean
