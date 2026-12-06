@@ -10,6 +10,15 @@ public interface RunStore {
     record Run(UUID id, UUID conversationId, String status, String agent, String errorCode,
                Instant startedAt, Instant finishedAt) { }
     record RequestMatch(Run run, String requestHash) { }
+
+    /**
+     * Reserves execution across instances until the returned action runs.
+     * Stores used only within one instance can rely on the Core reservation.
+     */
+    default Optional<Runnable> tryReserveExecution(UUID conversation) {
+        return Optional.of(() -> { });
+    }
+
     List<Message> begin(UUID user, UUID conversation, UUID run, boolean create, String message, int limit);
     List<Message> begin(UUID user, UUID conversation, UUID run, boolean create, String message, int limit, UUID requestId, String requestHash);
     void complete(UUID user, UUID conversation, UUID run, String agent, String message);

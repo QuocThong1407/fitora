@@ -12,26 +12,27 @@ import vn.fitora.core.LlmClient;
 @ConditionalOnProperty(name = "fitora.llm.provider", havingValue = "gemini")
 class GeminiAiConfiguration {
     @Bean
-    LlmClient llmClient(
+    GeminiHttp geminiHttp(
             @Value("${fitora.llm.gemini.api-key:}") String apiKey,
-            @Value("${fitora.llm.gemini.base-url}") String baseUrl,
+            @Value("${fitora.llm.gemini.base-url}") String baseUrl) {
+        return GeminiHttp.create(baseUrl, apiKey);
+    }
+
+    @Bean
+    LlmClient llmClient(GeminiHttp http,
             @Value("${fitora.llm.gemini.model}") String model) {
-        return new GeminiLlmClient(GeminiHttp.create(baseUrl, apiKey), model);
+        return new GeminiLlmClient(http, model);
     }
 
     @Bean
-    EmbeddingClient embeddingClient(
-            @Value("${fitora.llm.gemini.api-key:}") String apiKey,
-            @Value("${fitora.llm.gemini.base-url}") String baseUrl,
+    EmbeddingClient embeddingClient(GeminiHttp http,
             @Value("${fitora.llm.gemini.embedding-model}") String embeddingModel) {
-        return new GeminiEmbeddingClient(GeminiHttp.create(baseUrl, apiKey), embeddingModel);
+        return new GeminiEmbeddingClient(http, embeddingModel);
     }
 
     @Bean
-    ImageEmbedder imageEmbedder(
-            @Value("${fitora.llm.gemini.api-key:}") String apiKey,
-            @Value("${fitora.llm.gemini.base-url}") String baseUrl,
+    ImageEmbedder imageEmbedder(GeminiHttp http,
             @Value("${fitora.llm.gemini.multimodal-model:gemini-embedding-2}") String model) {
-        return new GeminiImageEmbeddingClient(GeminiHttp.create(baseUrl, apiKey), model);
+        return new GeminiImageEmbeddingClient(http, model);
     }
 }

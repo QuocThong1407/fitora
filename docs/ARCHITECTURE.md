@@ -135,7 +135,7 @@ Ports/adapters, startup registry and explicit state transitions fit the existing
 
 ## Deployment and Capacity
 
-The confirmed MVP evaluation topology uses one backend instance with PostgreSQL. The numeric workload and thresholds in [REQUIREMENTS.md](REQUIREMENTS.md#proposed-performance-baseline) remain provisional. The repository's Compose file currently starts PostgreSQL for local development. Deployment of the full application and its environment belongs in the deployment design.
+The confirmed MVP evaluation topology uses one backend instance with PostgreSQL. The numeric workload and thresholds in [REQUIREMENTS.md](REQUIREMENTS.md#proposed-performance-baseline) remain provisional. The base Compose file starts PostgreSQL for local development. The [two-instance Compose configuration](thu-nghiem-hai-backend.md) starts two backends on separate loopback ports for local verification and load-test preparation.
 
 Track admitted, rejected, completed, failed, and timed-out work, in-flight runs, and provider and tool latency. Measure time to the terminal event for the end-to-end latency target. Report time to first stream event and time to first response content separately. Use a bounded admission policy so overload produces an explicit outcome. Compare application latency and resource use with the deterministic provider separately from the live-provider end-to-end benchmark. Treat the reference environment and thresholds as provisional until confirmed.
 
