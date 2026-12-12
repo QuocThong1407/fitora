@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import vn.fitora.core.EmbeddingClient;
 import vn.fitora.core.LlmClient;
+import vn.fitora.core.tool.ToolCallingModel;
 
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(name = "fitora.llm.provider", havingValue = "gemini")
@@ -22,6 +23,13 @@ class GeminiAiConfiguration {
     LlmClient llmClient(GeminiHttp http,
             @Value("${fitora.llm.gemini.model}") String model) {
         return new GeminiLlmClient(http, model);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "fitora.tools.catalog.enabled", havingValue = "true")
+    ToolCallingModel geminiToolCallingModel(GeminiHttp http,
+            @Value("${fitora.llm.gemini.model}") String model) {
+        return new GeminiToolCallingModel(http, model);
     }
 
     @Bean
