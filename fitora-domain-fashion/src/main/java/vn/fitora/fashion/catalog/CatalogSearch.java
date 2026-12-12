@@ -5,7 +5,7 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 
 public final class CatalogSearch {
-    private static final int PAGE_SIZE = 20;
+    static final int PAGE_SIZE = 20;
 
     private final ProductCatalogRepository repository;
 
