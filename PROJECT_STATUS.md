@@ -1,9 +1,11 @@
 # FITORA Project Status
 
-Last updated: 2026-12-06
+Last updated: 2026-12-12
 Source reviewed: Two-backend Compose (`ae94309`), the Gemini circuit breaker (`ddea66d`), and its HTTP-stub tests (`2f4cc15`) on `feat/multi-instance-resilience`.
 
 ## Current milestone
+
+The `feat/tool-runtime` branch adds an opt-in single-call Stylist workflow. Core owns tool registration, agent permissions, and validation sequencing. Fashion implements read-only `search_catalog` over the existing catalog service. Bootstrap wires the tool and the allowlist. The HTTP test supplies a deterministic `ToolCallingModel`; the default Stylist flow still uses vector retrieval. See [tool runtime](docs/agents-and-tools.md#6-tool-runtime-cho-stylist).
 
 The Java 21 Docker image and two-backend Compose overlay start `backend-a` and `backend-b` on separate loopback ports with stable IDs, a shared PostgreSQL database, and the same JWT signing key. The local smoke run verified HTTP traffic on both backends. The project owner assigned VM deployment and load testing to the teammate who will run the test on their own VM. See [two-backend setup](docs/thu-nghiem-hai-backend.md).
 
@@ -34,7 +36,7 @@ The modular foundation, public catalog search, unified product storage, and an i
 
 ## Design assessment
 
-- Agent and provider interfaces in Core, Fashion catalog contracts, and Infrastructure implementations follow the intended dependency direction. They are an initial prototype. FR-07–FR-14 and accepted [ADR 0002](docs/adr/0002-streaming-turns-and-single-instance-mvp.md) still require runtime behavior and contracts for tool permissions and validation, provider capabilities, bounded retries and deadlines, persisted run outcomes, admission, conversation ownership, streaming, and concurrent-turn rejection.
+- Core and Fashion keep provider and persistence dependencies behind ports. The synchronous runtime implements conversation ownership, bounded provider retries, admission, overlap rejection and persisted run outcomes. The opt-in catalog tool demonstrates startup registration, permissions, input/output validation and a one-call limit (FR-07/08/10). Live tool-capable Gemini (FR-09), broader tool orchestration and streamed delivery (FR-13) remain open. See [requirements](docs/REQUIREMENTS.md) and [ADR 0002](docs/adr/0002-streaming-turns-and-single-instance-mvp.md).
 - The project owner selected fashion.products as the canonical product table and approved demo stock on 2026-12-01. V6 keeps existing UUIDs and embeddings, copies legacy catalog rows, and leaves pre-existing products with unknown stock hidden from the public API until their stock is set. See [catalog migration](docs/thong-nhat-catalog.md).
 - On 2026-12-01 the project owner chose structured product-type and inclusive maximum-price filters for the first Stylist workflow. Both filters are optional; preserve in-stock-first ordering and show matching out-of-stock products. Evaluate vector search for later integration; it is not part of the first workflow. The first slice must not claim a product fits an occasion or style without supporting catalog data. Confirm image attachment scope separately.
 - The Stylist added on develop instead always uses vector retrieval with no filters; the retriever does not return availability and excludes products without embeddings. Its free-text output is not fully grounded. Reconcile this prototype with the approved first workflow before relying on it for product advice. Fit Advisor and its profile-gender migration also arrived on develop.
@@ -46,6 +48,8 @@ The modular foundation, public catalog search, unified product storage, and an i
 - Previous catalog smoke used PostgreSQL 17 and a different V2. Current Compose uses pgvector PostgreSQL 16 and V2 core schema. Existing local data requires a planned migration or agreed reset. Do not rewrite applied Flyway history.
 
 ## Verification
+
+- Tool runtime on 2026-12-12: focused Maven `clean verify` with `-Dtest=ToolRuntimeTest` and `-Dit.test=CatalogToolChatIT` passed five Core tests and the HTTP/PostgreSQL scenario. The full `.\scripts\dev.ps1 test` passed 150 tests and `.\scripts\dev.ps1 verify` passed 150 fast and 80 integration tests, with zero failures or skips. The integration fork logged a JVM shutdown timeout after test execution, also present on the develop baseline, and Maven reported BUILD SUCCESS. The catalog tool is verified against a deterministic provider; live Gemini tool calling remains pending.
 
 - Gemini circuit breaker on 2026-12-06: the focused Maven test run passed 10 tests, including two new HTTP-stub scenarios for opening, retry rejection, shared protection, probe failure and recovery, and ignored failures. `.\scripts\dev.ps1 test` passed 130 tests. `.\scripts\dev.ps1 verify` passed 130 fast and 79 integration tests with JaCoCo, including the five process-restart tests. The filtered Maven dependency tree and the packaged application JAR confirmed Resilience4j 2.3.0. The merged Compose configuration resolved all three services with sample environment values. `git diff --check` passed. Live Gemini and VM deployment remain unverified.
 
