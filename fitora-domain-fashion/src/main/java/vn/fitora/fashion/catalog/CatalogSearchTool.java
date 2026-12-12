@@ -12,8 +12,11 @@ import vn.fitora.core.tool.Tool;
 public final class CatalogSearchTool implements Tool<CatalogSearch.Query, CatalogSearch.Page> {
     public static final String NAME = "search_catalog";
     private static final Definition DEFINITION = new Definition(NAME,
-            "Find catalog products. Optional type is a product type code such as shirt or shoes. "
-                    + "Optional maxPrice is an inclusive non-negative integer in VND.");
+            "Find catalog products by optional type and budget.",
+            Map.of("type", "object", "additionalProperties", false, "properties", Map.of(
+                    "type", Map.of("type", "string", "description", "Product type code, such as shirt or shoes."),
+                    "maxPrice", Map.of("type", "integer", "minimum", 0, "maximum", Integer.MAX_VALUE,
+                            "description", "Inclusive maximum price in VND."))));
 
     private final CatalogSearch catalog;
 
