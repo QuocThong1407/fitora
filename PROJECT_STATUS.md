@@ -5,7 +5,7 @@ Source reviewed: Two-backend Compose (`ae94309`), the Gemini circuit breaker (`d
 
 ## Current milestone
 
-The `feat/tool-runtime` branch adds an opt-in single-call Stylist workflow. Core owns tool registration, agent permissions, and validation sequencing. Fashion implements read-only `search_catalog` over the existing catalog service. Bootstrap wires the tool and the allowlist. The HTTP test supplies a deterministic `ToolCallingModel`; the default Stylist flow still uses vector retrieval. See [tool runtime](docs/agents-and-tools.md#6-tool-runtime-cho-stylist).
+The `feat/tool-runtime` branch adds an opt-in single-call Stylist workflow. Core owns tool registration, agent permissions and validation sequencing. Fashion implements read-only `search_catalog`. The Gemini adapter sends the tool schema in a native function declaration, maps at most one proposal through the shared Gemini transport and preserves Core retry ownership. The default Stylist flow uses vector retrieval. See [tool runtime](docs/agents-and-tools.md#6-tool-runtime-cho-stylist).
 
 The Java 21 Docker image and two-backend Compose overlay start `backend-a` and `backend-b` on separate loopback ports with stable IDs, a shared PostgreSQL database, and the same JWT signing key. The local smoke run verified HTTP traffic on both backends. The project owner assigned VM deployment and load testing to the teammate who will run the test on their own VM. See [two-backend setup](docs/thu-nghiem-hai-backend.md).
 
@@ -48,6 +48,8 @@ The modular foundation, public catalog search, unified product storage, and an i
 - Previous catalog smoke used PostgreSQL 17 and a different V2. Current Compose uses pgvector PostgreSQL 16 and V2 core schema. Existing local data requires a planned migration or agreed reset. Do not rewrite applied Flyway history.
 
 ## Verification
+
+- Gemini tool calling on 2026-12-12: the focused Maven run passed 18 tests, including eight adapter scenarios with a local Gemini HTTP stub. They verify the native request schema, proposal and clarification mapping, argument precision, rejection before catalog lookup, transport error redaction, retry budget, shared circuit breaker and conditional wiring. `.\scripts\dev.ps1 test` passed 158 fast tests. `.\scripts\dev.ps1 verify` passed 158 fast and 80 integration tests with no failures or skips. The known JVM shutdown timeout recurred after test execution and Maven reported BUILD SUCCESS. Resolved Docker Compose configuration sets the opt-in to `false` by default and forwards `true` to both backends when requested. `git diff --check` passed. Live Gemini remains unverified.
 
 - Tool runtime on 2026-12-12: focused Maven `clean verify` with `-Dtest=ToolRuntimeTest` and `-Dit.test=CatalogToolChatIT` passed five Core tests and the HTTP/PostgreSQL scenario. The full `.\scripts\dev.ps1 test` passed 150 tests and `.\scripts\dev.ps1 verify` passed 150 fast and 80 integration tests, with zero failures or skips. The integration fork logged a JVM shutdown timeout after test execution, also present on the develop baseline, and Maven reported BUILD SUCCESS. The catalog tool is verified against a deterministic provider; live Gemini tool calling remains pending.
 
