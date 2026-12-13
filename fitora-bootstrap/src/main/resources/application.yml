@@ -46,6 +46,9 @@ management:
       probes:
         enabled: true
 fitora:
+  tools:
+    catalog:
+      enabled: ${FITORA_TOOLS_CATALOG_ENABLED:false}
   instance-id: ${FITORA_INSTANCE_ID:default}
   run:
     timeout: ${FITORA_RUN_TIMEOUT:60s}

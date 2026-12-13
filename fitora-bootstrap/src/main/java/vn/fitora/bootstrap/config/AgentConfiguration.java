@@ -2,6 +2,8 @@
 package vn.fitora.bootstrap.config;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -18,13 +20,19 @@ import vn.fitora.core.ConversationService;
 import vn.fitora.core.ConversationStore;
 import vn.fitora.core.RunStore;
 import vn.fitora.core.RunObserver;
+import vn.fitora.core.tool.Tool;
+import vn.fitora.core.tool.ToolCallingModel;
+import vn.fitora.core.tool.ToolRuntime;
 import vn.fitora.fashion.FashionIntentClassifier;
 import vn.fitora.fashion.MockFashionIntentClassifier;
+import vn.fitora.fashion.catalog.CatalogSearch;
+import vn.fitora.fashion.catalog.CatalogSearchTool;
 import vn.fitora.fashion.catalog.ProductRetriever;
 import vn.fitora.fashion.fit.FitAdvisorAgent;
 import vn.fitora.fashion.fit.MeasurementProvider;
 import vn.fitora.fashion.fit.SizeChartProvider;
 import vn.fitora.fashion.stylist.FashionStylistAgent;
+import vn.fitora.fashion.stylist.CatalogStylistAgent;
 import vn.fitora.fashion.stylist.StylistProfileProvider;
 import vn.fitora.infrastructure.stylist.JdbcStylistProfileProvider;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -39,9 +47,29 @@ class AgentConfiguration {
 
     @Bean
     @Order(1)
+    @ConditionalOnProperty(name = "fitora.tools.catalog.enabled", havingValue = "false", matchIfMissing = true)
     Agent fashionStylistAgent(LlmClient llm, EmbeddingClient embeddings, ProductRetriever retriever,
             StylistProfileProvider profiles) {
         return new FashionStylistAgent(llm, embeddings, retriever, profiles);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "fitora.tools.catalog.enabled", havingValue = "true")
+    CatalogSearchTool catalogSearchTool(CatalogSearch catalog) {
+        return new CatalogSearchTool(catalog);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "fitora.tools.catalog.enabled", havingValue = "true")
+    ToolRuntime toolRuntime(List<Tool<?, ?>> tools) {
+        return new ToolRuntime(tools, Map.of(FashionStylistAgent.NAME, Set.of(CatalogSearchTool.NAME)));
+    }
+
+    @Bean
+    @Order(1)
+    @ConditionalOnProperty(name = "fitora.tools.catalog.enabled", havingValue = "true")
+    Agent catalogStylistAgent(ToolRuntime tools, ToolCallingModel model) {
+        return new CatalogStylistAgent(tools, model);
     }
 
     @Bean

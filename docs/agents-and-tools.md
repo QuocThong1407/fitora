@@ -46,7 +46,7 @@ Visual Search nhận embedding ảnh từ đính kèm, không gọi LLM.
 | StylistProfileProvider | fashion.stylist | JdbcStylistProfileProvider | Stylist |
 | ProfileUpdater | fashion.profile | JdbcProfileUpdater | PATCH /api/users/me/profile |
 
-Lưu ý: `ProductCatalogRepository` (duyệt danh mục, không dùng vector) và `ProductRetriever` (tìm vector) là hai đường đọc cùng bảng `fashion.products`. Agent hiện chỉ dùng `ProductRetriever`.
+`ProductCatalogRepository` và `ProductRetriever` đọc cùng bảng `fashion.products`. Luồng Stylist mặc định dùng `ProductRetriever` để tìm vector. Catalog tool gọi `CatalogSearch` qua `ProductCatalogRepository`.
 
 ## 5. Hợp đồng chung (Agent, AgentRequest, AgentResponse)
 
@@ -56,7 +56,16 @@ Lưu ý: `ProductCatalogRepository` (duyệt danh mục, không dùng vector) v�
 - Orchestrator luôn ghi `metadata.agent` = tên agent xử lý.
 - Khóa `metadata.error` có mặt nghĩa là lượt FAILED.
 
-## 6. Chưa có / còn mở
+## 6. Tool runtime cho Stylist
 
-- Chưa có tool runtime (registry, phân quyền, giới hạn chạy theo tool). Hiện agent gọi trực tiếp các port ở mục 4, đây là "capability", chưa phải "tool". Docs/DECISIONS.md ghi "Tool runtime" còn mở.
-- Chưa kiểm chứng định tuyến Gemini trên mixed request.
+Bootstrap đăng ký tool `search_catalog` và cấp quyền cho `fashion-stylist`. Sau khi xác thực, kiểm tra quyền hội thoại và chấp nhận run, provider nhận danh sách tool được cấp. Provider có thể đề xuất một lần gọi hoặc trả về yêu cầu làm rõ. Core tra registry và kiểm tra quyền trước khi giải mã tham số và thực thi.
+
+- Tool chỉ đọc trang đầu, tối đa 20 sản phẩm. Hai bộ lọc tùy chọn là `type` (mã loại như `shirt`) và `maxPrice` (số nguyên VND không âm, bao gồm đúng mức ngân sách). Bỏ qua trường nào để không lọc theo trường đó. Tool từ chối trường lạ hoặc giá trị sai kiểu.
+- Kết quả chat đưa dữ liệu tra cứu vào `data.products` với `code`, `name`, `type`, `priceVnd` và `inStock`. Hàng còn tồn đứng trước hàng hết tồn. Danh sách rỗng là một lượt tra cứu thành công. Tool thiếu quyền, tham số sai, kết quả sai hoặc tra cứu lỗi làm run `FAILED` và API dùng lỗi `503 RUN_FAILED` hiện tại.
+- Runtime dùng deadline của run trước và sau mỗi bước, đồng thời giữ cơ chế hủy worker của luồng chat. Thao tác PostgreSQL hoặc cache vẫn chịu các giới hạn riêng của adapter.
+
+Để bật luồng Gemini, đặt `FITORA_LLM_PROVIDER=gemini`, `FITORA_TOOLS_CATALOG_ENABLED=true` và cấu hình `GEMINI_API_KEY` trên máy chạy ứng dụng. Giá trị mặc định của cờ là `false`, khi đó Stylist tiếp tục dùng luồng vector. Docker Compose hai backend truyền cờ này vào cả hai tiến trình.
+
+Adapter gửi schema của tool trong request `generateContent` ở chế độ `AUTO`. Một phản hồi hoàn chỉnh chỉ có văn bản sẽ đưa Stylist vào nhánh hỏi làm rõ. Phản hồi lỗi, bị chặn, không hoàn chỉnh hoặc đề xuất nhiều lần gọi bị từ chối trước khi tra cứu. Tên tool và tham số Gemini trả về vẫn qua kiểm tra trong Core và Fashion. Luồng dùng chung timeout, circuit breaker và chính sách retry Gemini đang có. Một lần retry request model có thể xảy ra với lỗi tạm thời theo deadline, nhưng tool chỉ được thực thi tối đa một lần.
+
+`GeminiToolCallingModelTest` dùng Gemini giả lập qua HTTP. `CatalogToolChatIT` dùng provider giả lập để kiểm thử API chat với PostgreSQL. Smoke test với Gemini thật, lượt model đọc kết quả tool và streaming vẫn là các bước sau. [Tài liệu function calling của Gemini](https://ai.google.dev/gemini-api/docs/function-calling)
