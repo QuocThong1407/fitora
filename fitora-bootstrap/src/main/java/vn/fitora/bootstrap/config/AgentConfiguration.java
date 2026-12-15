@@ -22,6 +22,7 @@ import vn.fitora.core.RunStore;
 import vn.fitora.core.RunObserver;
 import vn.fitora.core.tool.Tool;
 import vn.fitora.core.tool.ToolCallingModel;
+import vn.fitora.core.tool.ToolObserver;
 import vn.fitora.core.tool.ToolRuntime;
 import vn.fitora.fashion.FashionIntentClassifier;
 import vn.fitora.fashion.MockFashionIntentClassifier;
@@ -61,8 +62,8 @@ class AgentConfiguration {
 
     @Bean
     @ConditionalOnProperty(name = "fitora.tools.catalog.enabled", havingValue = "true")
-    ToolRuntime toolRuntime(List<Tool<?, ?>> tools) {
-        return new ToolRuntime(tools, Map.of(FashionStylistAgent.NAME, Set.of(CatalogSearchTool.NAME)));
+    ToolRuntime toolRuntime(List<Tool<?, ?>> tools, ToolObserver observer) {
+        return new ToolRuntime(tools, Map.of(FashionStylistAgent.NAME, Set.of(CatalogSearchTool.NAME)), observer);
     }
 
     @Bean

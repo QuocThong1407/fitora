@@ -1,6 +1,7 @@
 package vn.fitora;
 
 import com.jayway.jsonpath.JsonPath;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -12,9 +13,12 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
@@ -36,6 +40,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"fitora.llm.provider=mock", "fitora.tools.catalog.enabled=true", "fitora.cache.enabled=false"})
 @Import(CatalogToolChatIT.ProviderConfiguration.class)
+@ExtendWith(OutputCaptureExtension.class)
 class CatalogToolChatIT {
     @Container static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(
             DockerImageName.parse("pgvector/pgvector:pg16").asCompatibleSubstituteFor("postgres"));
@@ -49,8 +54,9 @@ class CatalogToolChatIT {
     @LocalServerPort int port;
     @Autowired JdbcTemplate jdbc;
     @Autowired FakeProvider provider;
+    @Autowired MeterRegistry meters;
 
-    @Test void stylistReturnsCatalogFactsAndPersistsRunWhileDeniedRequestsSkipTheModel() throws Exception {
+    @Test void stylistReturnsCatalogFactsAndPersistsRunWhileDeniedRequestsSkipTheModel(CapturedOutput output) throws Exception {
         product("SHIRT-AT-BUDGET", "Office shirt", "shirt", 200_000, true);
         product("SHIRT-UNAVAILABLE", "Linen shirt", "shirt", 100_000, false);
         product("SHIRT-EXPENSIVE", "Premium shirt", "shirt", 200_001, true);
@@ -88,6 +94,18 @@ class CatalogToolChatIT {
             assertThat(JsonPath.<String>read(invalid.body(), "$.code")).isEqualTo("RUN_FAILED");
             assertThat(status(invalid.body())).isEqualTo("FAILED");
             assertThat(invalid.body()).doesNotContain("private-input");
+
+            assertThat(meters.counter("fitora.tools.attempts", "tool", "search_catalog",
+                    "outcome", "COMPLETED").count()).isEqualTo(2);
+            assertThat(meters.timer("fitora.tools.execution.duration", "tool", "search_catalog",
+                    "outcome", "COMPLETED").count()).isEqualTo(2);
+            assertThat(meters.counter("fitora.tools.attempts", "tool", "search_catalog",
+                    "outcome", "INVALID_INPUT").count()).isEqualTo(1);
+            assertThat(meters.timer("fitora.tools.execution.duration", "tool", "search_catalog",
+                    "outcome", "INVALID_INPUT").count()).isZero();
+            String runId = JsonPath.read(success.body(), "$.runId");
+            assertThat(output.getAll()).contains("tool_finished runId=" + runId + " tool=search_catalog outcome=COMPLETED")
+                    .doesNotContain("private-input", "Gợi ý áo sơ mi dưới 200000 đồng");
         }
     }
 

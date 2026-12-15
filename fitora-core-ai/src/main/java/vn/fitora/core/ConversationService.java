@@ -157,7 +157,7 @@ public final class ConversationService {
                         var attachments = loadAttachments.apply(deadline);
                         checkWorker(deadline);
                         return orchestrator.handle(new AgentRequest(userId, sessionId, message,
-                                new ConversationContext(sessionId, userId, context), attachments, deadline));
+                                new ConversationContext(sessionId, userId, context), attachments, deadline, runId));
                     }) {
                         @Override
                         public void run() {

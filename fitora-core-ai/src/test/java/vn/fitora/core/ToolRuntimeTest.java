@@ -1,10 +1,13 @@
 package vn.fitora.core;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
 import vn.fitora.core.tool.Tool;
@@ -19,8 +22,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ToolRuntimeTest {
     private final TestTool allowed = new TestTool("allowed");
     private final TestTool restricted = new TestTool("restricted");
+    private final List<Event> events = new ArrayList<>();
     private final ToolRuntime runtime = new ToolRuntime(List.of(allowed, restricted),
-            Map.of("stylist", Set.of("allowed")));
+            Map.of("stylist", Set.of("allowed")),
+            (runId, tool, outcome, duration) -> events.add(new Event(runId, tool, outcome, duration)));
 
     @Test
     void startupRejectsDuplicatesAndPermissionsForMissingTools() {
@@ -32,15 +37,21 @@ class ToolRuntimeTest {
 
     @Test
     void showsOnlyAllowedToolsAndExecutesOneValidatedCall() {
+        UUID runId = UUID.randomUUID();
         var result = runtime.run("stylist", (messages, definitions, timeout) -> {
             assertThat(definitions).extracting(Tool.Definition::name).containsExactly("allowed");
             return Optional.of(new ToolCall("allowed", Map.of("value", 2)));
-        }, List.of(), null);
+        }, List.of(), null, runId);
         assertThat(result).contains(Map.of("value", 2));
         assertThat(allowed.calls).isEqualTo(1);
         assertThat(runtime.run("stylist", (messages, definitions, timeout) -> Optional.empty(),
                 List.of(), null)).isEmpty();
         assertThat(allowed.calls).isEqualTo(1);
+        assertThat(events).singleElement().satisfies(event -> {
+            assertThat(event.runId()).isEqualTo(runId);
+            assertThat(event.outcome()).isEqualTo("COMPLETED");
+            assertThat(event.duration()).isNotNull();
+        });
     }
 
     @Test
@@ -52,6 +63,10 @@ class ToolRuntimeTest {
         }, ToolFailure.Reason.FORBIDDEN);
         assertThat(allowed.calls).isZero();
         assertThat(restricted.calls).isZero();
+        assertThat(events).containsExactly(
+                new Event(null, "unknown", "UNKNOWN_TOOL", null),
+                new Event(null, "restricted", "FORBIDDEN", null),
+                new Event(null, "none", "FORBIDDEN", null));
     }
 
     @Test
@@ -61,6 +76,9 @@ class ToolRuntimeTest {
 
         assertFailure("stylist", call("allowed", Map.of("value", -1)), ToolFailure.Reason.INVALID_OUTPUT);
         assertThat(allowed.calls).isEqualTo(1);
+        assertThat(events.getFirst()).isEqualTo(new Event(null, "allowed", "INVALID_INPUT", null));
+        assertThat(events.getLast().outcome()).isEqualTo("INVALID_OUTPUT");
+        assertThat(events.getLast().duration()).isNotNull();
     }
 
     @Test
@@ -74,7 +92,29 @@ class ToolRuntimeTest {
         assertThatThrownBy(() -> runtime.run("stylist", (messages, definitions, timeout) -> {
             throw new AssertionError("Expired deadline must prevent planning");
         }, List.of(), deadline)).isInstanceOf(RunDeadlineExceededException.class);
+        assertThat(events).singleElement().satisfies(event -> {
+            assertThat(event.outcome()).isEqualTo("TIMED_OUT");
+            assertThat(event.duration()).isNotNull();
+        });
     }
+
+    @Test
+    void reportsCancelledExecutionAndDoesNotLetObserverFailureChangeResults() {
+        allowed.afterExecution = () -> { throw new CancellationException(); };
+        assertThatThrownBy(() -> runtime.run("stylist", call("allowed", Map.of("value", 1)), List.of(), null))
+                .isInstanceOf(CancellationException.class);
+        assertThat(events).singleElement().satisfies(event -> {
+            assertThat(event.outcome()).isEqualTo("CANCELLED");
+            assertThat(event.duration()).isNotNull();
+        });
+        allowed.afterExecution = () -> { };
+        var failingObserver = new ToolRuntime(List.of(allowed), Map.of("stylist", Set.of("allowed")),
+                (runId, tool, outcome, duration) -> { throw new IllegalStateException("monitor unavailable"); });
+        assertThat(failingObserver.run("stylist", call("allowed", Map.of("value", 1)), List.of(), null))
+                .contains(Map.of("value", 1));
+    }
+
+    private record Event(UUID runId, String tool, String outcome, Duration duration) { }
 
     private void assertFailure(String agent, ToolCallingModel model, ToolFailure.Reason reason) {
         assertThatThrownBy(() -> runtime.run(agent, model, List.of(), null))

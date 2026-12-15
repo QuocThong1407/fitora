@@ -1,0 +1,56 @@
+{
+  "products": [
+    {"code":"EVAL-SHIRT-300","name":"Áo sơ mi công sở","type":"shirt","priceVnd":300000,"inStock":true},
+    {"code":"EVAL-SHIRT-250","name":"Áo sơ mi poplin","type":"shirt","priceVnd":250000,"inStock":true},
+    {"code":"EVAL-SHIRT-OOS","name":"Áo sơ mi cotton","type":"shirt","priceVnd":200000,"inStock":false},
+    {"code":"EVAL-SHIRT-EXPENSIVE","name":"Áo sơ mi cao cấp","type":"shirt","priceVnd":300001,"inStock":true},
+    {"code":"EVAL-DRESS","name":"Đầm công sở","type":"dress","priceVnd":150000,"inStock":true}
+  ],
+  "scenarios": [
+    {
+      "id": "thu-hep-ngan-sach",
+      "turns": [
+        {
+          "message": "Tư vấn trang phục đi làm. Hãy tra cứu áo sơ mi, mã loại shirt, giá tối đa 300000 VND.",
+          "expected": {
+            "agent": "fashion-stylist",
+            "catalogCalls": 1,
+            "productCodes": ["EVAL-SHIRT-250", "EVAL-SHIRT-300", "EVAL-SHIRT-OOS"]
+          }
+        },
+        {
+          "message": "Giảm xuống còn 250.000.",
+          "expected": {
+            "agent": "fashion-stylist",
+            "catalogCalls": 1,
+            "productCodes": ["EVAL-SHIRT-250", "EVAL-SHIRT-OOS"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "khong-co-ket-qua",
+      "turns": [
+        {
+          "message": "Gợi ý trang phục. Hãy tra cứu giày, mã loại shoes, giá tối đa 100000 VND.",
+          "expected": {"agent":"fashion-stylist","catalogCalls":1,"productCodes":[]}
+        }
+      ]
+    },
+    {
+      "id": "uu-tien-tu-van-size",
+      "turns": [
+        {
+          "message": "Tôi cao 1m70, nên chọn size nào cho áo sơ mi và phối đồ đi làm thế nào?",
+          "expected": {"agent":"fit-advisor","catalogCalls":0}
+        }
+      ]
+    },
+    {
+      "id": "goi-y-do-di-lam",
+      "turns": [
+        {"message":"Gợi ý đồ đi làm"}
+      ]
+    }
+  ]
+}
