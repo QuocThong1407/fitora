@@ -45,12 +45,14 @@ class GeminiToolCallingModelTest {
     private final ConcurrentLinkedQueue<Reply> replies = new ConcurrentLinkedQueue<>();
     private final ConcurrentLinkedQueue<Request> requests = new ConcurrentLinkedQueue<>();
     private final AtomicInteger lookups = new AtomicInteger();
+    private final AtomicInteger observedAttempts = new AtomicInteger();
     private final CatalogSearchTool tool = new CatalogSearchTool(new CatalogSearch((query, offset, limit) -> {
         lookups.incrementAndGet();
         assertThat(query).isEqualTo(new CatalogSearch.Query("shirt", 200_000, 1));
         return List.of(new Product("SHIRT-1", "Office shirt", "shirt", 200_000, true));
     }));
-    private final ToolRuntime runtime = new ToolRuntime(List.of(tool), Map.of("stylist", Set.of("search_catalog")));
+    private final ToolRuntime runtime = new ToolRuntime(List.of(tool), Map.of("stylist", Set.of("search_catalog")),
+            (runId, name, outcome, duration) -> observedAttempts.incrementAndGet());
     private final JsonMapper mapper = JsonMapper.builder().build();
     private HttpServer server;
     private String baseUrl;
@@ -174,12 +176,14 @@ class GeminiToolCallingModelTest {
         assertThat(runCatalog()).isPresent();
         assertThat(requests).hasSize(2);
         assertThat(lookups).hasValue(1);
+        assertThat(observedAttempts).hasValue(1);
 
         replies.add(new Reply(401, "{\"error\":\"raw-private-payload\"}"));
         assertThatThrownBy(this::runCatalog).isInstanceOf(IllegalStateException.class)
                 .hasMessage("Gemini API error: HTTP 401").hasNoCause();
         assertThat(requests).hasSize(3);
         assertThat(lookups).hasValue(1);
+        assertThat(observedAttempts).hasValue(1);
     }
 
     @Test
