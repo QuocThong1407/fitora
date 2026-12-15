@@ -32,6 +32,12 @@ Run và tin user được tạo trong một transaction; khi thành công, trạ
 
 Log dùng `runId`, `conversationId`, trạng thái và thời gian, không ghi nội dung tin nhắn hay token. Metrics nội bộ gồm số run bắt đầu, kết thúc theo trạng thái, đang hoạt động, thời gian và số request bị từ chối do bận. Metrics trong bộ nhớ có thể mất khi restart; hiện chưa expose endpoint metrics, chưa có Prometheus/Grafana. Cần thiết kế cách truy cập an toàn và bộ thu thập trước khi dùng cho giám sát dài hạn.
 
+### Quan sát tool runtime
+
+- `fitora.tools.attempts` đếm kết quả xử lý đề xuất gọi tool và lượt bị từ chối do agent không được cấp tool. Các nhãn là `tool` và `outcome`. Ví dụ trạng thái gồm `COMPLETED`, `FORBIDDEN`, `UNKNOWN_TOOL`, `INVALID_INPUT`, `INVALID_OUTPUT`, `EXECUTION_FAILED`, `TIMED_OUT` và `CANCELLED`.
+- `fitora.tools.execution.duration` chỉ đo thời gian bên trong hàm thực thi tool. Số mẫu timer là số lượt đã thực thi, gồm cả lượt trả lỗi. Retry request Gemini và phản hồi hỏi làm rõ không tăng bộ đếm tool. Một tool bị kẹt chỉ ghi thời gian khi worker thoát khỏi hàm thực thi.
+- Log `tool_finished` nối với `run_finished` qua `runId`. ID này chỉ nằm trong log. Telemetry dùng tên tool đã đăng ký hoặc giá trị cố định `unknown` và `none`. Nội dung hội thoại, tên tool lạ do model trả về, tham số và kết quả thô đều nằm ngoài telemetry.
+
 Đây là lát cắt chat đồng bộ; chưa có agentic loop dùng chung hoặc streaming.
 
 ## Admission
