@@ -37,7 +37,7 @@ public final class CatalogStylistAgent implements Agent {
     @Override
     public AgentResponse handle(AgentRequest request) {
         try {
-            return tools.run(name(), model, prompt(request), request.deadline()).map(this::catalogReply)
+            return tools.run(name(), model, prompt(request), request.deadline(), request.runId()).map(this::catalogReply)
                     .orElseGet(() -> new AgentResponse("Bạn muốn tìm loại sản phẩm nào và ngân sách bao nhiêu?",
                             AgentResponseType.TEXT, Map.of(), Map.of()));
         } catch (ToolFailure failure) {

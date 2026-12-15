@@ -7,9 +7,13 @@ import java.util.UUID;
 
 /** attachments: image vectors for Visual Search, may be empty. */
 public record AgentRequest(UUID userId, UUID sessionId, String message,
-        ConversationContext context, List<float[]> attachments, RunDeadline deadline) {
+        ConversationContext context, List<float[]> attachments, RunDeadline deadline, UUID runId) {
     public AgentRequest(UUID userId, UUID sessionId, String message, ConversationContext context, List<float[]> attachments) {
         this(userId, sessionId, message, context, attachments, null);
+    }
+    public AgentRequest(UUID userId, UUID sessionId, String message, ConversationContext context,
+            List<float[]> attachments, RunDeadline deadline) {
+        this(userId, sessionId, message, context, attachments, deadline, null);
     }
     public AgentRequest {
         Objects.requireNonNull(userId, "userId");
