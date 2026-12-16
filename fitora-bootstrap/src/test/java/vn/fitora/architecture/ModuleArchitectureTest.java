@@ -22,8 +22,6 @@ class ModuleArchitectureTest {
 
     @Test
     void coreDependsOnlyOnJavaAndItself() {
-        // Core/fashion currently contain package documentation only.
-        // Allow empty selections until their first implementation is introduced.
         classes().that().resideInAPackage("vn.fitora.core..")
                 .should().onlyDependOnClassesThat()
                 .resideInAnyPackage("java..", "vn.fitora.core..")
@@ -49,6 +47,12 @@ class ModuleArchitectureTest {
     @Test
     void modulePackagesHaveNoCycles() {
         slices().matching("vn.fitora.(*)..").should().beFreeOfCycles()
+                .check(CLASSES);
+    }
+
+    @Test
+    void corePackagesHaveNoCycles() {
+        slices().matching("vn.fitora.core.(*)..").should().beFreeOfCycles()
                 .check(CLASSES);
     }
 
