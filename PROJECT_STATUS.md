@@ -1,11 +1,13 @@
 # FITORA Project Status
 
-Last updated: 2026-12-15
-Source reviewed: Two-backend Compose (`ae94309`), the Gemini circuit breaker (`ddea66d`), and its HTTP-stub tests (`2f4cc15`) on `feat/multi-instance-resilience`.
+Last updated: 2026-12-16
+Source reviewed: `origin/develop` at `a6b1ba4` and the `refactor/source-layout` worktree.
 
 ## Current milestone
 
-The `feat/tool-runtime` branch adds an opt-in single-call Stylist workflow. Core owns tool registration, agent permissions and validation sequencing. Fashion implements read-only `search_catalog`. The Gemini adapter sends the tool schema in a native function declaration, maps at most one proposal through the shared Gemini transport and preserves Core retry ownership. The default Stylist flow uses vector retrieval. See [tool runtime](docs/agents-and-tools.md#6-tool-runtime-cho-stylist).
+Develop includes an opt-in single-call Stylist workflow. Core owns tool registration, agent permissions and validation sequencing. Fashion implements read-only `search_catalog`. The Gemini adapter sends the tool schema in a native function declaration, maps at most one proposal through the shared Gemini transport and preserves Core retry ownership. The default Stylist flow uses vector retrieval. See [tool runtime](docs/agents-and-tools.md#6-tool-runtime-cho-stylist).
+
+The source layout refactor groups Core by agent, conversation, run, execution, provider, tool, and auth responsibilities. It groups Gemini, mock adapters, and evaluation runners in Infrastructure, Fashion classifiers in routing, and Bootstrap chat handlers and integration tests by feature. Java package names and callers were updated within the existing Maven modules. See the [package organization rules](AGENTS.md#package-organization).
 
 The Java 21 Docker image and two-backend Compose overlay start `backend-a` and `backend-b` on separate loopback ports with stable IDs, a shared PostgreSQL database, and the same JWT signing key. The local smoke run verified HTTP traffic on both backends. The project owner assigned VM deployment and load testing to the teammate who will run the test on their own VM. See [two-backend setup](docs/thu-nghiem-hai-backend.md).
 
@@ -49,6 +51,9 @@ The modular foundation, public catalog search, unified product storage, and an i
 
 ## Verification
 
+- Source layout on 2026-12-16: `.\scripts\dev.ps1 test` passed. A clean `.\scripts\dev.ps1 verify` passed on retry with 160 Surefire tests and 80 Failsafe integration tests, including the Core package cycle rule and all five real-process restart cases. The first verification reported an early application exit in `startupMarksARealInterruptedProcessRun`. The child output was discarded by the test, so the cause is unconfirmed. Live Gemini evaluation remains a separate opt-in check.
+- `graphify extract . --code-only --force --max-workers 4` and `graphify cluster-only .` refreshed the local code graph. Every Java source with a type declaration was represented and the 90 old Java paths were absent. SQL AST extraction was unavailable locally. The clean Maven suite exercised the migrations through Flyway and PostgreSQL Testcontainers. `git diff --check` passed.
+
 - Repeatable Vietnamese Gemini catalog evaluation: `.\scripts\dev.ps1 eval-gemini-catalog` passed with `gemini-3.5-flash-lite`. It ran 16 focused deterministic regression tests plus five authenticated chat turns against an isolated PostgreSQL fixture. Four scored turns passed and the office-outfit turn was recorded as an observation. The observation again selected shirts and searched the catalog. A focused Maven verify selecting `CatalogToolChatIT,LiveGeminiCatalogEval` without the live flag passed the mock HTTP test and skipped the live evaluation. The runner records model, run ID, tool outcome, returned facts and request latency. See [evaluation instructions](docs/kiem-thu-gemini-catalog.md).
 
 - Live Gemini catalog smoke on 2026-12-15: `.\scripts\dev.ps1 build` passed. One authenticated `POST /api/chat` against the opt-in Gemini backend and a disposable PostgreSQL catalog returned HTTP 200 and a `COMPLETED` Stylist run. The same run ID had exactly one `tool_finished` event for `search_catalog` with `executed=true` and 26 ms execution time. The result included the shirt priced exactly at 300,000 VND and the out-of-stock shirt, and excluded the over-budget shirt and a dress. This smoke covers a successful path only. Temporary resources were removed.
@@ -88,6 +93,8 @@ The modular foundation, public catalog search, unified product storage, and an i
 - Run persistence timeouts on 2026-12-03: `.\scripts\dev.ps1 verify` passed after updating the expected chat error contract to 503; targeted `JdbcConversationStoreIT` passed six PostgreSQL tests, including slow-statement rollback, lock timeout and simulated error after commit. OpenAPI validator returned `stdin: OK`. Real network interruption during commit and pool exhaustion were not tested.
 
 ## Next action
+
+Review the package moves on `refactor/source-layout` before merging into `develop`. Place new agent and tool runtime code in the package that owns its responsibility.
 
 Share the committed branch with the load tester. The load tester will deploy on their VM, repeat the two-port HTTP smoke check before benchmarking, and validate the initial circuit breaker thresholds with real Gemini traffic when credentials are available.
 
