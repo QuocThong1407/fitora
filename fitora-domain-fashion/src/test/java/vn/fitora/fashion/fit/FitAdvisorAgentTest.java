@@ -5,10 +5,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import vn.fitora.core.AgentRequest;
-import vn.fitora.core.AgentResponse;
-import vn.fitora.core.AgentResponseType;
-import vn.fitora.core.EmbeddingClient;
+import vn.fitora.core.agent.AgentRequest;
+import vn.fitora.core.agent.AgentResponse;
+import vn.fitora.core.agent.AgentResponseType;
+import vn.fitora.core.provider.EmbeddingClient;
 import vn.fitora.fashion.catalog.Gender;
 import vn.fitora.fashion.catalog.RetrievedProduct;
 

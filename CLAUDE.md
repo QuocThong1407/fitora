@@ -38,6 +38,7 @@ docker compose up -d                  # PostgreSQL + pgvector
 
 ## Quy ước code
 
+- Follow the [package organization rules in AGENTS.md](AGENTS.md#package-organization) when adding or moving source and test files.
 - DTO là record. Code ngắn gọn, đặt tên tiếng Anh, comment chỉ khi cần.
 - Lỗi trả JSON thống nhất qua `@RestControllerAdvice`; validate sai trả 400.
 - Không nhận userId từ body request.

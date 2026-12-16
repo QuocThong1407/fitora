@@ -15,13 +15,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.dao.DataAccessException;
 import org.springframework.transaction.TransactionException;
 import java.util.function.Supplier;
-import vn.fitora.core.RunPersistenceException;
-import vn.fitora.core.ConversationException;
-import vn.fitora.core.ConversationStore;
-import vn.fitora.core.Message;
-import vn.fitora.core.MessageRole;
-import vn.fitora.core.RunStore;
-import vn.fitora.core.RequestKeyConflict;
+import vn.fitora.core.run.RunPersistenceException;
+import vn.fitora.core.conversation.ConversationException;
+import vn.fitora.core.conversation.ConversationStore;
+import vn.fitora.core.conversation.Message;
+import vn.fitora.core.conversation.MessageRole;
+import vn.fitora.core.run.RunStore;
+import vn.fitora.core.run.RequestKeyConflict;
 
 @Component
 public final class JdbcConversationStore implements ConversationStore, RunStore {

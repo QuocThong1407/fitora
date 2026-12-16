@@ -14,7 +14,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
-import vn.fitora.core.ConversationException;
+import vn.fitora.core.conversation.ConversationException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -94,10 +94,10 @@ class MultiInstanceRunsIT {
         newIdentity.acquire();
         try {
             assertThatThrownBy(() -> oldStore.complete(owner, session, oldRun, "agent", "stale reply"))
-                    .isInstanceOf(vn.fitora.core.RunPersistenceException.class);
+                    .isInstanceOf(vn.fitora.core.run.RunPersistenceException.class);
             assertThat(jdbc.queryForObject("SELECT count(*) FROM agent.messages WHERE conversation_id=? AND role='ASSISTANT'", Integer.class, session)).isZero();
             assertThatThrownBy(() -> oldStore.begin(owner, UUID.randomUUID(), UUID.randomUUID(), true, "stale", 20))
-                    .isInstanceOf(vn.fitora.core.RunPersistenceException.class);
+                    .isInstanceOf(vn.fitora.core.run.RunPersistenceException.class);
         } finally { newIdentity.release(); }
     }
 

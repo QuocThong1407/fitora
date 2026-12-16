@@ -4,9 +4,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import vn.fitora.core.AgentOrchestrator;
-import vn.fitora.core.AgentRequest;
-import vn.fitora.core.EmbeddingClient;
+import vn.fitora.core.agent.AgentOrchestrator;
+import vn.fitora.core.agent.AgentRequest;
+import vn.fitora.core.provider.EmbeddingClient;
 import vn.fitora.fashion.catalog.Gender;
 import vn.fitora.fashion.catalog.RetrievedProduct;
 import vn.fitora.fashion.fit.BodyMeasurements;
@@ -15,6 +15,7 @@ import vn.fitora.fashion.fit.ProductSizeChart;
 import vn.fitora.fashion.fit.SizeEntry;
 import vn.fitora.fashion.stylist.FashionStylistAgent;
 import vn.fitora.fashion.stylist.StylistProfileProvider;
+import vn.fitora.fashion.routing.MockFashionIntentClassifier;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class MockAgentFlowTest {

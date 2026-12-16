@@ -13,7 +13,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
-import vn.fitora.core.EmbeddingClient;
+import vn.fitora.core.provider.EmbeddingClient;
 import vn.fitora.fashion.catalog.Gender;
 import vn.fitora.fashion.catalog.ProductFilter;
 import vn.fitora.fashion.catalog.RetrievedProduct;

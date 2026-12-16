@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import vn.fitora.fashion.catalog.ProductCatalogRepository;
-import vn.fitora.infrastructure.fashion.PostgresProductCatalogRepository;
+import vn.fitora.infrastructure.catalog.PostgresProductCatalogRepository;
 
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(name = "fitora.cache.enabled", havingValue = "true", matchIfMissing = true)

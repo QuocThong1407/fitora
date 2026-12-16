@@ -10,10 +10,10 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.function.Supplier;
-import vn.fitora.core.Message;
-import vn.fitora.core.ProviderRetryPolicy;
-import vn.fitora.core.RunDeadline;
-import vn.fitora.core.RunDeadlineExceededException;
+import vn.fitora.core.conversation.Message;
+import vn.fitora.core.execution.ProviderRetryPolicy;
+import vn.fitora.core.execution.RunDeadline;
+import vn.fitora.core.execution.RunDeadlineExceededException;
 
 /** Startup registry and execution of at most one tool in a model-driven turn. */
 public final class ToolRuntime {

@@ -8,7 +8,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.HexFormat;
 import java.util.function.Supplier;
-import vn.fitora.core.EmbeddingClient;
+import vn.fitora.core.provider.EmbeddingClient;
 
 /**
  * Cache-aside decorator for embeddings. Any cache failure falls back to the

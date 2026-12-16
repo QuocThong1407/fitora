@@ -4,10 +4,10 @@ package vn.fitora.fashion.stylist;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import vn.fitora.core.AgentRequest;
-import vn.fitora.core.AgentResponse;
-import vn.fitora.core.EmbeddingClient;
-import vn.fitora.core.LlmClient;
+import vn.fitora.core.agent.AgentRequest;
+import vn.fitora.core.agent.AgentResponse;
+import vn.fitora.core.provider.EmbeddingClient;
+import vn.fitora.core.provider.LlmClient;
 import vn.fitora.fashion.catalog.Gender;
 import vn.fitora.fashion.catalog.ProductFilter;
 import vn.fitora.fashion.catalog.ProductRetriever;
@@ -48,7 +48,7 @@ class FashionStylistAgentTest {
         assertThat(r.text()).isEqualTo("Set công sở nhé.");
         assertThat(outfit(r)).hasSize(2);
         assertThat(r.metadata()).containsEntry("droppedItems", 0);
-        assertThat(r.type()).isEqualTo(vn.fitora.core.AgentResponseType.PRODUCT_LIST);
+        assertThat(r.type()).isEqualTo(vn.fitora.core.agent.AgentResponseType.PRODUCT_LIST);
     }
 
     @Test
@@ -171,9 +171,9 @@ class FashionStylistAgentTest {
         };
         UUID user = UUID.randomUUID();
         UUID session = UUID.randomUUID();
-        var context = new vn.fitora.core.ConversationContext(session, user, List.of(
-                new vn.fitora.core.Message(vn.fitora.core.MessageRole.USER, "Đi tiệc, dưới 800k", null),
-                new vn.fitora.core.Message(vn.fitora.core.MessageRole.ASSISTANT, "Tối đa 2 triệu thì đẹp hơn", null)));
+        var context = new vn.fitora.core.conversation.ConversationContext(session, user, List.of(
+                new vn.fitora.core.conversation.Message(vn.fitora.core.conversation.MessageRole.USER, "Đi tiệc, dưới 800k", null),
+                new vn.fitora.core.conversation.Message(vn.fitora.core.conversation.MessageRole.ASSISTANT, "Tối đa 2 triệu thì đẹp hơn", null)));
 
         new FashionStylistAgent(messages -> "{\"message\":\"Ok\",\"outfit\":[]}", embeddings, spy,
                 StylistProfileProvider.NONE)

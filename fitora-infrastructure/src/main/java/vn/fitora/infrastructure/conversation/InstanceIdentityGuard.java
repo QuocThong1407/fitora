@@ -12,7 +12,7 @@ import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.context.annotation.DependsOn;
-import vn.fitora.core.RunPersistenceException;
+import vn.fitora.core.run.RunPersistenceException;
 
 /** Holds a PostgreSQL session lock for this instance until the application stops. */
 @Component

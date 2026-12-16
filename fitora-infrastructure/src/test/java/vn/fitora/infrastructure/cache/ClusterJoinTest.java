@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import vn.fitora.core.EmbeddingClient;
+import vn.fitora.core.provider.EmbeddingClient;
 
 class ClusterJoinTest {
     private static final List<String> MEMBERS = List.of("127.0.0.1:5801", "127.0.0.1:5802");

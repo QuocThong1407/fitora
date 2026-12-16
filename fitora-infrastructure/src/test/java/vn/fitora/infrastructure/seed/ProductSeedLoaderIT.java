@@ -16,10 +16,10 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
-import vn.fitora.core.EmbeddingClient;
+import vn.fitora.core.provider.EmbeddingClient;
 import vn.fitora.fashion.catalog.CatalogSearch;
 import vn.fitora.fashion.catalog.Product;
-import vn.fitora.infrastructure.fashion.PostgresProductCatalogRepository;
+import vn.fitora.infrastructure.catalog.PostgresProductCatalogRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

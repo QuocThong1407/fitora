@@ -3,7 +3,7 @@ package vn.fitora.bootstrap.config;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import vn.fitora.core.RunStore;
+import vn.fitora.core.run.RunStore;
 
 @Configuration(proxyBeanMethods = false)
 class RunRecovery {

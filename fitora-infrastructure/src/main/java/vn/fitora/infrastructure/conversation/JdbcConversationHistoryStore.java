@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
-import vn.fitora.core.ConversationException;
-import vn.fitora.core.ConversationHistoryStore;
+import vn.fitora.core.conversation.ConversationException;
+import vn.fitora.core.conversation.ConversationHistoryStore;
 
 @Component
 public final class JdbcConversationHistoryStore implements ConversationHistoryStore {
