@@ -40,6 +40,14 @@ The dependency column lists allowed direct dependencies on other FITORA modules.
 - **Conversation context.** Core owns the policy for selecting and bounding the context passed to the model. Read and write conversation data through Core's persistence port, with storage implemented in Infrastructure. Keep context selection separate from storage. Introduce vector-based long-term memory only when a concrete requirement justifies it.
 - Preserve the dependency direction enforced by Maven and ArchUnit. Add packages and abstractions when the current feature needs them.
 
+## Package Organization
+
+- Put files in the package that owns their primary responsibility. Check existing packages and their callers before creating a new package. Keep related contracts, implementations, exceptions, and unit tests together when they share an owner.
+- In Core, use `agent` for agent contracts and routing orchestration, `conversation` for history and message models and ports, `run` for admission and lifecycle, `execution` for deadlines and retries, `provider` for model and embedding ports, `tool` for the tool runtime, and `auth` for authentication contracts. Keep the root package for module-level documentation.
+- In Fashion and Bootstrap, use the owning feature package. In Infrastructure, keep provider-specific code together under `ai` and keep database adapters with the feature they implement. Place Bootstrap integration tests under `vn.fitora.integration` by feature and shared test fixtures under `vn.fitora.support`.
+- Give new packages a concrete purpose. Avoid catch-all packages, unused layers, one-off utilities, and cyclic dependencies. Keep implementation details package-private when callers only need a public contract.
+- When moving Java files, match the package declaration to the directory and check imports, qualified names, Spring scanning and configuration references, and test discovery. For broad moves, refresh the local code graph with `graphify extract . --code-only --force` when Graphify is available. Use the compiler and a clean Maven verification run to check the result.
+
 ## API and Database Changes
 
 - Treat REST request and response DTOs as external API contracts. Map them explicitly at the Bootstrap boundary and keep JPA entities and internal domain types out of HTTP payloads.
