@@ -8,8 +8,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import vn.fitora.core.ConversationService;
-import vn.fitora.core.AgentResponse;
+import vn.fitora.core.run.ConversationService;
+import vn.fitora.core.agent.AgentResponse;
 
 @RestController
 @RequestMapping("/api/chat")

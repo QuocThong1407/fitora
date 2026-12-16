@@ -12,7 +12,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
-import vn.fitora.core.EmbeddingClient;
+import vn.fitora.core.provider.EmbeddingClient;
 
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(name = "fitora.cache.enabled", havingValue = "true", matchIfMissing = true)

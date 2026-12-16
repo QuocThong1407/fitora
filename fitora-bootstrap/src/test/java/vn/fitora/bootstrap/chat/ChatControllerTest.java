@@ -14,17 +14,18 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import vn.fitora.bootstrap.chat.error.ChatExceptionHandler;
 import vn.fitora.bootstrap.error.ApiExceptionHandler;
 import vn.fitora.bootstrap.security.SecurityConfiguration;
-import vn.fitora.core.Agent;
-import vn.fitora.core.AgentOrchestrator;
-import vn.fitora.core.AgentRequest;
-import vn.fitora.core.AgentResponse;
-import vn.fitora.core.AgentResponseType;
-import vn.fitora.core.ConversationService;
-import vn.fitora.core.ConversationStore;
-import vn.fitora.core.Message;
-import vn.fitora.core.MessageRole;
+import vn.fitora.core.agent.Agent;
+import vn.fitora.core.agent.AgentOrchestrator;
+import vn.fitora.core.agent.AgentRequest;
+import vn.fitora.core.agent.AgentResponse;
+import vn.fitora.core.agent.AgentResponseType;
+import vn.fitora.core.run.ConversationService;
+import vn.fitora.core.conversation.ConversationStore;
+import vn.fitora.core.conversation.Message;
+import vn.fitora.core.conversation.MessageRole;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -111,7 +112,7 @@ class ChatControllerTest {
                 }
                 public void appendAssistant(UUID user, UUID session, String text) { }
             };
-            var runs = new vn.fitora.core.RunStore() {
+            var runs = new vn.fitora.core.run.RunStore() {
                 public List<Message> begin(UUID u, UUID c, UUID r, boolean create, String m, int l) { return store.begin(u, c, create, m, l); }
                 public List<Message> begin(UUID u, UUID c, UUID r, boolean create, String m, int l, UUID requestId, String hash) { return begin(u,c,r,create,m,l); }
                 public void complete(UUID u, UUID c, UUID r, String a, String m) { store.appendAssistant(u, c, m); }
@@ -121,7 +122,7 @@ class ChatControllerTest {
                 public java.util.Optional<RequestMatch> findRequest(UUID u, UUID r) { return java.util.Optional.empty(); }
                 public int interruptRunning() { return 0; }
             };
-            var observer = new vn.fitora.core.RunObserver() {
+            var observer = new vn.fitora.core.run.RunObserver() {
                 public void started(UUID r, UUID c) { }
                 public void finished(UUID r, UUID c, String outcome, String a, String e, long n) { }
                 public void busy() { }

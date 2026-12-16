@@ -12,8 +12,8 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
-import vn.fitora.core.ConversationException;
-import vn.fitora.core.Message;
+import vn.fitora.core.conversation.ConversationException;
+import vn.fitora.core.conversation.Message;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -35,7 +35,7 @@ class JdbcConversationStoreIT {
         jdbc.execute("CREATE TRIGGER slow_test BEFORE INSERT ON agent.messages FOR EACH ROW EXECUTE FUNCTION agent.slow_test()");
         var store = new JdbcConversationStore(jdbc, new TransactionTemplate(new DataSourceTransactionManager(ds)), 200, 100);
         assertThatThrownBy(() -> store.begin(owner, session, run, true, "hello", 20))
-                .isInstanceOf(vn.fitora.core.RunPersistenceException.class);
+                .isInstanceOf(vn.fitora.core.run.RunPersistenceException.class);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM agent.conversations WHERE id=?", Integer.class, session)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM agent.runs WHERE id=?", Integer.class, run)).isZero();
     }
@@ -60,7 +60,7 @@ class JdbcConversationStoreIT {
         };
         var ambiguous = new JdbcConversationStore(jdbc, simulateLostAck);
         assertThatThrownBy(() -> ambiguous.complete(owner, session, run, "agent", "answer"))
-                .isInstanceOf(vn.fitora.core.RunPersistenceException.class);
+                .isInstanceOf(vn.fitora.core.run.RunPersistenceException.class);
         assertThat(normal.find(owner, run).orElseThrow().status()).isEqualTo("COMPLETED");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM agent.messages WHERE conversation_id=? AND role='ASSISTANT'", Integer.class, session)).isEqualTo(1);
     }
@@ -83,7 +83,7 @@ class JdbcConversationStoreIT {
                 statement.executeQuery();
             }
             assertThatThrownBy(() -> store.complete(owner, session, run, "agent", "answer"))
-                    .isInstanceOf(vn.fitora.core.RunPersistenceException.class);
+                    .isInstanceOf(vn.fitora.core.run.RunPersistenceException.class);
             connection.rollback();
         }
         assertThat(store.find(owner, run).orElseThrow().status()).isEqualTo("RUNNING");

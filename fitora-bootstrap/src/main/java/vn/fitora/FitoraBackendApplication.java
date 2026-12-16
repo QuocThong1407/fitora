@@ -5,7 +5,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.availability.AvailabilityChangeEvent;
 import org.springframework.boot.availability.ReadinessState;
 import vn.fitora.infrastructure.conversation.InstanceIdentityGuard;
-import vn.fitora.core.ConversationService;
+import vn.fitora.core.run.ConversationService;
 
 @SpringBootApplication
 public class FitoraBackendApplication {
