@@ -1,8 +1,10 @@
 package vn.fitora.fashion.stylist;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import vn.fitora.core.agent.Agent;
 import vn.fitora.core.agent.AgentRequest;
@@ -10,9 +12,12 @@ import vn.fitora.core.agent.AgentResponse;
 import vn.fitora.core.agent.AgentResponseType;
 import vn.fitora.core.conversation.Message;
 import vn.fitora.core.conversation.MessageRole;
+import vn.fitora.core.tool.Tool;
+import vn.fitora.core.tool.ToolCall;
 import vn.fitora.core.tool.ToolCallingModel;
 import vn.fitora.core.tool.ToolFailure;
 import vn.fitora.core.tool.ToolRuntime;
+import vn.fitora.fashion.catalog.CatalogSearchTool;
 
 /** The catalog-tool path for Fashion Stylist. Product facts come from the validated tool result. */
 public final class CatalogStylistAgent implements Agent {
@@ -42,21 +47,49 @@ public final class CatalogStylistAgent implements Agent {
 
     @Override
     public AgentResponse handle(AgentRequest request) {
+        var type = StylistProductType.resolve(request.message(), request.context().messages());
+        if (type.isEmpty()) {
+            return new AgentResponse(StylistProductType.QUESTION, AgentResponseType.TEXT, Map.of(), Map.of());
+        }
         try {
-            return tools.runTurn(name(), model, prompt(request), request.deadline(), request.runId())
+            String requiredType = type.orElseThrow();
+            return tools.runTurn(name(), modelForType(requiredType), prompt(request, requiredType),
+                            request.deadline(), request.runId())
                     .map(this::catalogReply)
-                    .orElseGet(() -> new AgentResponse("Bạn muốn tìm loại sản phẩm nào và ngân sách bao nhiêu?",
-                            AgentResponseType.TEXT, Map.of(), Map.of()));
+                    .orElseThrow();
         } catch (ToolFailure failure) {
             return new AgentResponse("Hiện mình chưa thể tra cứu danh mục. Bạn hãy thử lại sau.",
                     AgentResponseType.TEXT, Map.of(), Map.of("error", failure.reason().name()));
         }
     }
 
-    private static List<Message> prompt(AgentRequest request) {
+    private ToolCallingModel modelForType(String requiredType) {
+        return new ToolCallingModel() {
+            @Override
+            public Optional<ToolCall> chooseTool(List<Message> messages, List<Tool.Definition> allowed, Duration timeout) {
+                return propose(messages, allowed, timeout).map(Proposal::call);
+            }
+
+            @Override
+            public Optional<Proposal> propose(List<Message> messages, List<Tool.Definition> allowed, Duration timeout) {
+                var proposal = model.propose(messages, allowed, timeout);
+                if (proposal.isEmpty()) throw new IllegalStateException("Missing catalog tool proposal");
+                ToolCall call = proposal.orElseThrow().call();
+                // Core still rejects unknown or unauthorized tools and validates their arguments.
+                if (CatalogSearchTool.NAME.equals(call.name())
+                        && (call.arguments() == null || !requiredType.equals(call.arguments().get("type")))) {
+                    throw new IllegalStateException("Catalog proposal does not match the requested type");
+                }
+                return proposal;
+            }
+        };
+    }
+
+    private static List<Message> prompt(AgentRequest request, String requiredType) {
         List<Message> messages = new ArrayList<>();
-        messages.add(new Message(MessageRole.SYSTEM, "Chọn bộ lọc danh mục phù hợp với yêu cầu. "
-                + "Chỉ đề xuất tool đã cấp. Nếu thiếu thông tin cần thiết, hãy yêu cầu làm rõ.\n\n"
+        messages.add(new Message(MessageRole.SYSTEM, "Đề xuất đúng một lần gọi search_catalog với type="
+                + requiredType + ". Dùng ngân sách tối đa gần nhất người dùng nêu trong yêu cầu hoặc hội thoại. "
+                + "Nếu người dùng không nêu hoặc đã bỏ giới hạn, bỏ trường maxPrice.\n\n"
                 + SELECT_PRODUCT, null));
         messages.addAll(request.context().messages());
         Message last = messages.getLast();
