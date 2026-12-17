@@ -71,6 +71,7 @@ class CatalogToolChatIT {
             var success = post(client, "/api/chat", request, owner);
             assertThat(success.statusCode()).isEqualTo(200);
             assertThat(JsonPath.<String>read(success.body(), "$.agent")).isEqualTo("fashion-stylist");
+            assertThat(JsonPath.<String>read(success.body(), "$.reply")).contains("Gợi ý: Office shirt");
             assertThat(JsonPath.<List<String>>read(success.body(), "$.data.products[*].code"))
                     .containsExactly("SHIRT-AT-BUDGET", "SHIRT-UNAVAILABLE");
             assertThat(JsonPath.<List<Integer>>read(success.body(), "$.data.products[*].priceVnd"))
@@ -83,6 +84,7 @@ class CatalogToolChatIT {
             assertThat(post(client, "/api/chat", "{\"message\":\"Gợi ý áo\",\"sessionId\":\""
                     + session + "\"}", other).statusCode()).isEqualTo(404);
             assertThat(provider.calls).hasValue(1);
+            assertThat(provider.followUps).hasValue(1);
 
             var empty = post(client, "/api/chat", "{\"message\":\"Gợi ý sản phẩm không có\"}", owner);
             assertThat(empty.statusCode()).isEqualTo(200);
@@ -94,6 +96,7 @@ class CatalogToolChatIT {
             assertThat(JsonPath.<String>read(invalid.body(), "$.code")).isEqualTo("RUN_FAILED");
             assertThat(status(invalid.body())).isEqualTo("FAILED");
             assertThat(invalid.body()).doesNotContain("private-input");
+            assertThat(provider.followUps).hasValue(2);
 
             assertThat(meters.counter("fitora.tools.attempts", "tool", "search_catalog",
                     "outcome", "COMPLETED").count()).isEqualTo(2);
@@ -143,6 +146,7 @@ class CatalogToolChatIT {
 
     static final class FakeProvider implements ToolCallingModel {
         final AtomicInteger calls = new AtomicInteger();
+        final AtomicInteger followUps = new AtomicInteger();
 
         @Override
         public Optional<ToolCall> chooseTool(List<Message> messages, List<Tool.Definition> tools, Duration timeout) {
@@ -155,6 +159,16 @@ class CatalogToolChatIT {
                 default -> Map.of("type", "shirt", "maxPrice", 200_000);
             };
             return Optional.of(new ToolCall("search_catalog", arguments));
+        }
+
+        @Override
+        public Optional<Proposal> propose(List<Message> messages, List<Tool.Definition> tools, Duration timeout) {
+            return chooseTool(messages, tools, timeout).map(call -> new Proposal(call, Optional.of(
+                    (result, remaining) -> {
+                        followUps.incrementAndGet();
+                        assertThat(remaining).isPositive();
+                        return ((List<?>) result.get("products")).isEmpty() ? "-" : "SHIRT-AT-BUDGET";
+                    })));
         }
     }
 }
