@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
@@ -17,6 +18,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import vn.fitora.core.agent.AgentRequest;
+import vn.fitora.core.agent.AgentResponse;
 import vn.fitora.core.conversation.Message;
 import vn.fitora.core.conversation.MessageRole;
 import vn.fitora.core.execution.RunDeadline;
@@ -28,6 +31,7 @@ import vn.fitora.core.tool.ToolRuntime;
 import vn.fitora.fashion.catalog.CatalogSearch;
 import vn.fitora.fashion.catalog.CatalogSearchTool;
 import vn.fitora.fashion.catalog.Product;
+import vn.fitora.fashion.stylist.CatalogStylistAgent;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -51,7 +55,7 @@ class GeminiToolCallingModelTest {
         assertThat(query).isEqualTo(new CatalogSearch.Query("shirt", 200_000, 1));
         return List.of(new Product("SHIRT-1", "Office shirt", "shirt", 200_000, true));
     }));
-    private final ToolRuntime runtime = new ToolRuntime(List.of(tool), Map.of("stylist", Set.of("search_catalog")),
+    private final ToolRuntime runtime = new ToolRuntime(List.of(tool), Map.of("fashion-stylist", Set.of("search_catalog")),
             (runId, name, outcome, duration) -> observedAttempts.incrementAndGet());
     private final JsonMapper mapper = JsonMapper.builder().build();
     private HttpServer server;
@@ -187,6 +191,60 @@ class GeminiToolCallingModelTest {
     }
 
     @Test
+    void sendsValidatedCatalogResultAndUsesOnlyTheSelectedCatalogProductInTheReply() {
+        String signedParts = """
+                {"thought":true,"text":"internal thought"},
+                {"functionCall":{"name":"search_catalog","id":"call-1","args":{"type":"shirt","maxPrice":200000}},
+                 "thoughtSignature":"opaque-signature"}
+                """;
+        respond(candidate("STOP", signedParts));
+        replies.add(new Reply(503, "{}"));
+        respond(candidate("STOP", "{\"thought\":true,\"text\":\"internal\"},{\"text\":\"SHIRT-1\"}"));
+
+        var reply = stylistReply();
+
+        assertThat(reply.text()).contains("Gợi ý: Office shirt (200000 VND, còn hàng).")
+                .doesNotContain("internal", "opaque-signature");
+        assertThat(lookups).hasValue(1);
+        assertThat(observedAttempts).hasValue(1);
+        var sent = List.copyOf(requests);
+        assertThat(sent).hasSize(3);
+        JsonNode followUp = mapper.readTree(sent.get(1).body());
+        assertThat(mapper.readTree(sent.get(2).body())).isEqualTo(followUp);
+        assertThat(followUp.at("/toolConfig/functionCallingConfig/mode").asString()).isEqualTo("NONE");
+        assertThat(followUp.at("/contents/1")).isEqualTo(
+                mapper.readTree(candidate("STOP", signedParts)).at("/candidates/0/content"));
+        assertThat(followUp.at("/contents/2/role").asString()).isEqualTo("user");
+        assertThat(followUp.at("/contents/2/parts").size()).isOne();
+        JsonNode result = followUp.at("/contents/2/parts/0/functionResponse");
+        assertThat(result.path("id").asString()).isEqualTo("call-1");
+        assertThat(result.path("name").asString()).isEqualTo("search_catalog");
+        assertThat(result.at("/response/products/0/code").asString()).isEqualTo("SHIRT-1");
+        assertThat(result.at("/response/products/0/priceVnd").asInt()).isEqualTo(200_000);
+        assertThat(result.at("/response/products/0/inStock").asBoolean()).isTrue();
+    }
+
+    @Test
+    void neverExecutesAnotherToolRequestedInTheFinalReply() {
+        respond(candidate("STOP", VALID_PROPOSAL));
+        respond(candidate("STOP", VALID_PROPOSAL));
+        assertInvalidResponse(this::stylistReply);
+        assertThat(requests).hasSize(2);
+        assertThat(lookups).hasValue(1);
+    }
+
+    @Test
+    void ignoresAnUnknownProductCodeAndNeverExposesGeneratedClaims() {
+        respond(candidate("STOP", VALID_PROPOSAL));
+        respond(candidate("STOP", "{\"text\":\"FAKE-1, giá 1 VND\"}"));
+        var reply = stylistReply();
+        assertThat(reply.text()).isEqualTo("Danh mục trả về 1 sản phẩm phù hợp với bộ lọc đã tra cứu.");
+        assertThat(reply.data().get("products")).isEqualTo(List.of(Map.of("code", "SHIRT-1",
+                "name", "Office shirt", "type", "shirt", "priceVnd", 200_000, "inStock", true)));
+        assertThat(lookups).hasValue(1);
+    }
+
+    @Test
     void usesTheSharedCircuitBreakerAndRefusesAnExpiredTransportBudget() {
         assertThatThrownBy(() -> model.chooseTool(MESSAGES, List.of(tool.definition()), Duration.ZERO))
                 .isInstanceOf(RunDeadlineExceededException.class);
@@ -230,7 +288,12 @@ class GeminiToolCallingModelTest {
     }
 
     private Optional<Map<String, Object>> runCatalog() {
-        return runtime.run("stylist", model, MESSAGES, RunDeadline.after(TIMEOUT));
+        return runtime.run("fashion-stylist", model, MESSAGES, RunDeadline.after(TIMEOUT));
+    }
+
+    private AgentResponse stylistReply() {
+        return new CatalogStylistAgent(runtime, model).handle(new AgentRequest(
+                UUID.randomUUID(), UUID.randomUUID(), "A shirt", null, List.of(), RunDeadline.after(TIMEOUT)));
     }
 
     private void respond(String response) {

@@ -193,10 +193,28 @@ class LiveGeminiCatalogEval {
                 .anyMatch(product -> !product.equals(catalog.get(product.code())))) {
             errors.add("product facts differ from the seeded catalog");
         }
+        if (result.products() != null) {
+            var recommended = result.products().stream()
+                    .filter(product -> result.reply().endsWith(recommendation(product)))
+                    .findFirst();
+            if (result.reply().contains(" Gợi ý: ") && recommended.isEmpty()) {
+                errors.add("recommendation does not match a returned catalog row");
+            }
+            if (expected != null && expected.productCodes() != null && !expected.productCodes().isEmpty()) {
+                if (recommended.isEmpty()) {
+                    errors.add("missing product selection after the catalog lookup");
+                } else if (!recommended.get().inStock() && result.products().stream().anyMatch(Product::inStock)) {
+                    errors.add("selected an out-of-stock product while in-stock matches were available");
+                }
+            }
+        }
         if (expected != null) {
             if (!expected.agent().equals(result.agent())) errors.add("expected agent " + expected.agent());
             if (expected.catalogCalls() != result.toolEvents().size()) errors.add("expected catalog call count "
                     + expected.catalogCalls());
+            if (expected.reply() != null && !expected.reply().equals(result.reply())) {
+                errors.add("expected clarification about product type");
+            }
             List<String> codes = result.products() == null ? null
                     : result.products().stream().map(Product::code).toList();
             if (!Objects.equals(expected.productCodes(), codes)) errors.add("expected product codes "
@@ -205,11 +223,16 @@ class LiveGeminiCatalogEval {
         return errors;
     }
 
+    private static String recommendation(Product product) {
+        String stock = product.inStock() ? "còn hàng" : "hết hàng";
+        return " Gợi ý: " + product.name() + " (" + product.priceVnd() + " VND, " + stock + ").";
+    }
+
     record Fixture(List<Product> products, List<Scenario> scenarios) { }
     record Product(String code, String name, String type, int priceVnd, boolean inStock) { }
     record Scenario(String id, List<Turn> turns) { }
     record Turn(String message, Expected expected) { }
-    record Expected(String agent, int catalogCalls, List<String> productCodes) { }
+    record Expected(String agent, int catalogCalls, List<String> productCodes, String reply) { }
     record TurnResult(int http, String runId, String sessionId, String runStatus, String agent,
             String reply, List<Product> products, long latencyMs, List<String> toolEvents) { }
     record Evaluation(String model, String scenario, String verdict, TurnResult result, List<String> errors) { }

@@ -49,7 +49,14 @@
     {
       "id": "goi-y-do-di-lam",
       "turns": [
-        {"message":"Gợi ý đồ đi làm"}
+        {
+          "message": "Gợi ý đồ đi làm",
+          "expected": {
+            "agent": "fashion-stylist",
+            "catalogCalls": 0,
+            "reply": "Bạn muốn tìm loại sản phẩm nào, ví dụ áo sơ mi, quần jeans hay giày?"
+          }
+        }
       ]
     }
   ]

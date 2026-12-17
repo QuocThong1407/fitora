@@ -71,6 +71,7 @@ class CatalogToolChatIT {
             var success = post(client, "/api/chat", request, owner);
             assertThat(success.statusCode()).isEqualTo(200);
             assertThat(JsonPath.<String>read(success.body(), "$.agent")).isEqualTo("fashion-stylist");
+            assertThat(JsonPath.<String>read(success.body(), "$.reply")).contains("Gợi ý: Office shirt");
             assertThat(JsonPath.<List<String>>read(success.body(), "$.data.products[*].code"))
                     .containsExactly("SHIRT-AT-BUDGET", "SHIRT-UNAVAILABLE");
             assertThat(JsonPath.<List<Integer>>read(success.body(), "$.data.products[*].priceVnd"))
@@ -83,22 +84,51 @@ class CatalogToolChatIT {
             assertThat(post(client, "/api/chat", "{\"message\":\"Gợi ý áo\",\"sessionId\":\""
                     + session + "\"}", other).statusCode()).isEqualTo(404);
             assertThat(provider.calls).hasValue(1);
+            assertThat(provider.followUps).hasValue(1);
 
-            var empty = post(client, "/api/chat", "{\"message\":\"Gợi ý sản phẩm không có\"}", owner);
+            var empty = post(client, "/api/chat", "{\"message\":\"Gợi ý bốt không có\"}", owner);
             assertThat(empty.statusCode()).isEqualTo(200);
             assertThat(JsonPath.<List<?>>read(empty.body(), "$.data.products")).isEmpty();
             assertThat(status(empty.body())).isEqualTo("COMPLETED");
 
-            var invalid = post(client, "/api/chat", "{\"message\":\"Gợi ý với bộ lọc lỗi\"}", owner);
+            var invalid = post(client, "/api/chat", "{\"message\":\"Gợi ý áo sơ mi với bộ lọc lỗi\"}", owner);
             assertThat(invalid.statusCode()).isEqualTo(503);
             assertThat(JsonPath.<String>read(invalid.body(), "$.code")).isEqualTo("RUN_FAILED");
             assertThat(status(invalid.body())).isEqualTo("FAILED");
             assertThat(invalid.body()).doesNotContain("private-input");
+            assertThat(provider.followUps).hasValue(2);
+
+            var clarify = post(client, "/api/chat", "{\"message\":\"Gợi ý đồ đi làm, tối đa 200000 đồng\"}", owner);
+            assertThat(clarify.statusCode()).isEqualTo(200);
+            assertThat(JsonPath.<String>read(clarify.body(), "$.reply")).isEqualTo(
+                    "Bạn muốn tìm loại sản phẩm nào, ví dụ áo sơ mi, quần jeans hay giày?");
+            assertThat(status(clarify.body())).isEqualTo("COMPLETED");
+            assertThat(provider.calls).hasValue(3);
+            String clarificationRun = JsonPath.read(clarify.body(), "$.runId");
+            assertThat(output.getAll()).doesNotContain("tool_finished runId=" + clarificationRun);
+
+            String clarificationSession = JsonPath.read(clarify.body(), "$.sessionId");
+            var afterClarification = post(client, "/api/chat",
+                    "{\"message\":\"Áo sơ mi\",\"sessionId\":\"" + clarificationSession + "\"}", owner);
+            assertThat(afterClarification.statusCode()).isEqualTo(200);
+            assertThat(JsonPath.<List<String>>read(afterClarification.body(), "$.data.products[*].code"))
+                    .containsExactly("SHIRT-AT-BUDGET", "SHIRT-UNAVAILABLE");
+
+            var noBudget = post(client, "/api/chat", "{\"message\":\"Gợi ý áo sơ mi đi làm\"}", owner);
+            assertThat(noBudget.statusCode()).isEqualTo(200);
+            assertThat(JsonPath.<List<String>>read(noBudget.body(), "$.data.products[*].code"))
+                    .containsExactly("SHIRT-AT-BUDGET", "SHIRT-EXPENSIVE", "SHIRT-UNAVAILABLE");
+
+            var refinedBudget = post(client, "/api/chat",
+                    "{\"message\":\"Giảm xuống 150000 đồng\",\"sessionId\":\"" + clarificationSession + "\"}", owner);
+            assertThat(refinedBudget.statusCode()).isEqualTo(200);
+            assertThat(JsonPath.<List<String>>read(refinedBudget.body(), "$.data.products[*].code"))
+                    .containsExactly("SHIRT-UNAVAILABLE");
 
             assertThat(meters.counter("fitora.tools.attempts", "tool", "search_catalog",
-                    "outcome", "COMPLETED").count()).isEqualTo(2);
+                    "outcome", "COMPLETED").count()).isEqualTo(5);
             assertThat(meters.timer("fitora.tools.execution.duration", "tool", "search_catalog",
-                    "outcome", "COMPLETED").count()).isEqualTo(2);
+                    "outcome", "COMPLETED").count()).isEqualTo(5);
             assertThat(meters.counter("fitora.tools.attempts", "tool", "search_catalog",
                     "outcome", "INVALID_INPUT").count()).isEqualTo(1);
             assertThat(meters.timer("fitora.tools.execution.duration", "tool", "search_catalog",
@@ -143,6 +173,7 @@ class CatalogToolChatIT {
 
     static final class FakeProvider implements ToolCallingModel {
         final AtomicInteger calls = new AtomicInteger();
+        final AtomicInteger followUps = new AtomicInteger();
 
         @Override
         public Optional<ToolCall> chooseTool(List<Message> messages, List<Tool.Definition> tools, Duration timeout) {
@@ -150,11 +181,27 @@ class CatalogToolChatIT {
             assertThat(tools).extracting(Tool.Definition::name).containsExactly("search_catalog");
             assertThat(timeout).isPositive();
             Map<String, Object> arguments = switch (messages.getLast().content()) {
-                case "Gợi ý sản phẩm không có" -> Map.of("type", "boots");
-                case "Gợi ý với bộ lọc lỗi" -> Map.of("maxPrice", "private-input");
+                case "Gợi ý bốt không có" -> Map.of("type", "boots");
+                case "Gợi ý áo sơ mi với bộ lọc lỗi" -> Map.of("type", "shirt", "maxPrice", "private-input");
+                case "Gợi ý áo sơ mi đi làm" -> Map.of("type", "shirt");
+                case "Giảm xuống 150000 đồng" -> Map.of("type", "shirt", "maxPrice", 150_000);
+                case "Áo sơ mi" -> {
+                    assertThat(messages).extracting(Message::content).contains("Gợi ý đồ đi làm, tối đa 200000 đồng");
+                    yield Map.of("type", "shirt", "maxPrice", 200_000);
+                }
                 default -> Map.of("type", "shirt", "maxPrice", 200_000);
             };
             return Optional.of(new ToolCall("search_catalog", arguments));
+        }
+
+        @Override
+        public Optional<Proposal> propose(List<Message> messages, List<Tool.Definition> tools, Duration timeout) {
+            return chooseTool(messages, tools, timeout).map(call -> new Proposal(call, Optional.of(
+                    (result, remaining) -> {
+                        followUps.incrementAndGet();
+                        assertThat(remaining).isPositive();
+                        return ((List<?>) result.get("products")).isEmpty() ? "-" : "SHIRT-AT-BUDGET";
+                    })));
         }
     }
 }

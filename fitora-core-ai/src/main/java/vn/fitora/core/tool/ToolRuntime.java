@@ -17,6 +17,8 @@ import vn.fitora.core.execution.RunDeadlineExceededException;
 
 /** Startup registry and execution of at most one tool in a model-driven turn. */
 public final class ToolRuntime {
+    private static final Duration DEFAULT_PROVIDER_TIMEOUT = Duration.ofSeconds(30);
+    private final ProviderRetryPolicy retryPolicy = new ProviderRetryPolicy();
     private final Map<String, Tool<?, ?>> registry;
     private final Map<String, List<Tool.Definition>> allowedByAgent;
     private final ToolObserver observer;
@@ -53,6 +55,16 @@ public final class ToolRuntime {
 
     public Optional<Map<String, Object>> run(String agent, ToolCallingModel model, List<Message> messages,
             RunDeadline deadline, UUID runId) {
+        return executeTurn(agent, model, messages, deadline, runId, false).map(TurnResult::output);
+    }
+
+    public Optional<TurnResult> runTurn(String agent, ToolCallingModel model, List<Message> messages,
+            RunDeadline deadline, UUID runId) {
+        return executeTurn(agent, model, messages, deadline, runId, true);
+    }
+
+    private Optional<TurnResult> executeTurn(String agent, ToolCallingModel model, List<Message> messages,
+            RunDeadline deadline, UUID runId, boolean complete) {
         checkActive(deadline);
         List<Tool.Definition> allowed = allowedByAgent.getOrDefault(agent, List.of());
         if (allowed.isEmpty()) {
@@ -61,15 +73,31 @@ public final class ToolRuntime {
         }
 
         List<Message> prompt = List.copyOf(messages);
-        Optional<ToolCall> proposal = deadline == null
-                ? model.chooseTool(prompt, allowed, Duration.ofSeconds(30))
-                : new ProviderRetryPolicy().execute(deadline, remaining -> model.chooseTool(prompt, allowed, remaining));
+        Optional<ToolCallingModel.Proposal> proposal = deadline == null
+                ? model.propose(prompt, allowed, DEFAULT_PROVIDER_TIMEOUT)
+                : retryPolicy.execute(deadline, remaining -> model.propose(prompt, allowed, remaining));
         checkActive(deadline);
         if (proposal == null) throw new ToolFailure(ToolFailure.Reason.INVALID_INPUT);
-        return proposal.map(call -> {
+        return proposal.map(proposed -> {
+            ToolCall call = proposed.call();
             Tool<?, ?> tool = call.name() == null ? null : registry.get(call.name());
-            return execute(tool, call, allowed, deadline, runId);
+            Map<String, Object> output = execute(tool, call, allowed, deadline, runId);
+            Optional<String> reply = complete
+                    ? proposed.followUp().map(followUp -> finish(followUp, output, deadline))
+                    : Optional.empty();
+            return new TurnResult(output, reply);
         });
+    }
+
+    public record TurnResult(Map<String, Object> output, Optional<String> reply) { }
+
+    private String finish(ToolCallingModel.FollowUp followUp, Map<String, Object> output, RunDeadline deadline) {
+        checkActive(deadline);
+        String text = deadline == null
+                ? followUp.reply(output, DEFAULT_PROVIDER_TIMEOUT)
+                : retryPolicy.execute(deadline, remaining -> followUp.reply(output, remaining));
+        checkActive(deadline);
+        return Objects.requireNonNull(text, "Expected a final tool reply");
     }
 
     private <I, O> Map<String, Object> execute(Tool<I, O> tool, ToolCall call, List<Tool.Definition> allowed,

@@ -34,6 +34,11 @@ final class GeminiToolCallingModel implements ToolCallingModel {
 
     @Override
     public Optional<ToolCall> chooseTool(List<Message> messages, List<Tool.Definition> allowedTools, Duration timeout) {
+        return propose(messages, allowedTools, timeout).map(Proposal::call);
+    }
+
+    @Override
+    public Optional<Proposal> propose(List<Message> messages, List<Tool.Definition> allowedTools, Duration timeout) {
         ObjectNode request = GeminiGenerateContent.request(mapper, messages);
         ArrayNode declarations = request.putArray("tools").addObject().putArray("functionDeclarations");
         for (Tool.Definition definition : allowedTools) {
@@ -44,40 +49,81 @@ final class GeminiToolCallingModel implements ToolCallingModel {
         }
         request.putObject("toolConfig").putObject("functionCallingConfig").put("mode", "AUTO");
         request.putObject("generationConfig").put("candidateCount", 1);
-        String response = http.post(GeminiGenerateContent.PATH, model, mapper.writeValueAsString(request), timeout);
-        return parseProposal(response);
+        return parseProposal(request, post(request, timeout));
     }
 
-    private Optional<ToolCall> parseProposal(String response) {
-        if (response == null || response.isBlank()) throw invalidResponse();
+    private Optional<Proposal> parseProposal(ObjectNode request, String response) {
         try {
-            JsonNode candidates = mapper.readTree(response).path("candidates");
-            if (!candidates.isArray() || candidates.size() != 1) throw invalidResponse();
-
-            JsonNode candidate = candidates.path(0);
-            JsonNode parts = candidate.path("content").path("parts");
-            if (!"STOP".equals(candidate.path("finishReason").asString("")) || !parts.isArray()) {
-                throw invalidResponse();
-            }
-
-            ToolCall call = null;
+            ObjectNode content = readContent(response);
+            JsonNode function = null;
             boolean hasVisibleText = false;
-            for (JsonNode part : parts) {
+            for (JsonNode part : content.path("parts")) {
                 if (!part.isObject()) throw invalidResponse();
                 if (part.has("functionCall")) {
-                    if (call != null) throw invalidResponse();
-                    call = readCall(part.path("functionCall"));
+                    if (function != null) throw invalidResponse();
+                    function = part.path("functionCall");
                 } else if (!part.path("thought").asBoolean(false)) {
                     JsonNode text = part.path("text");
                     hasVisibleText |= text.isString() && !text.asString().isBlank();
                 }
             }
-            if (call == null && !hasVisibleText) throw invalidResponse();
-            return Optional.ofNullable(call);
+            if (function == null) {
+                if (!hasVisibleText) throw invalidResponse();
+                return Optional.empty();
+            }
+            ToolCall call = readCall(function);
+            JsonNode id = function.path("id");
+            if (!id.isMissingNode() && (!id.isString() || id.asString().isBlank())) throw invalidResponse();
+            String callId = id.isMissingNode() ? null : id.asString();
+            return Optional.of(new Proposal(call, Optional.of((output, timeout) ->
+                    complete(request, content, call.name(), callId, output, timeout))));
         } catch (JacksonException | IllegalArgumentException e) {
             // Parsing errors may contain snippets of the raw provider response.
             throw invalidResponse();
         }
+    }
+
+    private String complete(ObjectNode initialRequest, ObjectNode modelContent, String toolName, String id,
+            Map<String, Object> output, Duration timeout) {
+        ObjectNode request = initialRequest.deepCopy();
+        ArrayNode contents = (ArrayNode) request.path("contents");
+        // Preserve the original model turn and opaque signatures on their original parts.
+        contents.add(modelContent.deepCopy().put("role", "model"));
+        ArrayNode parts = contents.addObject().put("role", "user").putArray("parts");
+        ObjectNode response = parts.addObject().putObject("functionResponse").put("name", toolName);
+        if (id != null) response.put("id", id);
+        response.set("response", mapper.valueToTree(output));
+        request.putObject("toolConfig").putObject("functionCallingConfig").put("mode", "NONE");
+
+        String responseBody = post(request, timeout);
+        try {
+            StringBuilder reply = new StringBuilder();
+            for (JsonNode part : readContent(responseBody).path("parts")) {
+                if (!part.isObject() || part.has("functionCall") || part.has("toolCall")) throw invalidResponse();
+                JsonNode text = part.path("text");
+                if (!part.path("thought").asBoolean(false) && text.isString()) reply.append(text.asString());
+            }
+            if (reply.toString().isBlank()) throw invalidResponse();
+            return reply.toString();
+        } catch (JacksonException | IllegalArgumentException e) {
+            throw invalidResponse();
+        }
+    }
+
+    private String post(ObjectNode request, Duration timeout) {
+        return http.post(GeminiGenerateContent.PATH, model, mapper.writeValueAsString(request), timeout);
+    }
+
+    private ObjectNode readContent(String response) {
+        if (response == null || response.isBlank()) throw invalidResponse();
+        JsonNode candidates = mapper.readTree(response).path("candidates");
+        if (!candidates.isArray() || candidates.size() != 1) throw invalidResponse();
+        JsonNode candidate = candidates.path(0);
+        if (!"STOP".equals(candidate.path("finishReason").asString(""))
+                || !(candidate.path("content") instanceof ObjectNode content) || !content.path("parts").isArray()) {
+            throw invalidResponse();
+        }
+        return content;
     }
 
     private ToolCall readCall(JsonNode function) {
