@@ -58,7 +58,7 @@ Visual Search nhận embedding ảnh từ đính kèm, không gọi LLM.
 
 ## 6. Tool runtime cho Stylist
 
-Bootstrap đăng ký tool `search_catalog` và cấp quyền cho `fashion-stylist`. Sau khi xác thực, kiểm tra quyền hội thoại và chấp nhận run, provider nhận danh sách tool được cấp. Provider có thể đề xuất một lần gọi hoặc trả về yêu cầu làm rõ. Core tra registry và kiểm tra quyền trước khi giải mã tham số và thực thi.
+Bootstrap đăng ký tool `search_catalog` và cấp quyền cho `fashion-stylist`. Sau khi xác thực và chấp nhận run, Fashion xác định một loại sản phẩm từ yêu cầu hiện tại hoặc từ lượt người dùng đang tinh chỉnh. Fashion nhận diện các tên loại phổ biến trong catalog và mã được nêu rõ như “mã loại shirt”. Nếu chưa rõ loại, Stylist hỏi một câu về loại sản phẩm. Thiếu ngân sách vẫn có thể tra cứu. Core tra registry và kiểm tra quyền trước khi giải mã tham số và thực thi.
 
 - Tool chỉ đọc trang đầu, tối đa 20 sản phẩm. Hai bộ lọc tùy chọn là `type` (mã loại như `shirt`) và `maxPrice` (số nguyên VND không âm, bao gồm đúng mức ngân sách). Bỏ qua trường nào để không lọc theo trường đó. Tool từ chối trường lạ hoặc giá trị sai kiểu.
 - Kết quả chat đưa dữ liệu tra cứu vào `data.products` với `code`, `name`, `type`, `priceVnd` và `inStock`. Hàng còn tồn đứng trước hàng hết tồn. Danh sách rỗng là một lượt tra cứu thành công. Tool thiếu quyền, tham số sai, kết quả sai hoặc tra cứu lỗi làm run `FAILED` và API dùng lỗi `503 RUN_FAILED` hiện tại.
@@ -66,10 +66,10 @@ Bootstrap đăng ký tool `search_catalog` và cấp quyền cho `fashion-stylis
 
 Để bật luồng Gemini, đặt `FITORA_LLM_PROVIDER=gemini`, `FITORA_TOOLS_CATALOG_ENABLED=true` và cấu hình `GEMINI_API_KEY` trên máy chạy ứng dụng. Giá trị mặc định của cờ là `false`, khi đó Stylist tiếp tục dùng luồng vector. Docker Compose hai backend truyền cờ này vào cả hai tiến trình.
 
-Adapter gửi schema của tool trong request `generateContent` ở chế độ `AUTO`. Một phản hồi hoàn chỉnh chỉ có văn bản sẽ đưa Stylist vào nhánh hỏi làm rõ. Phản hồi lỗi, bị chặn, không hoàn chỉnh hoặc đề xuất nhiều lần gọi bị từ chối trước khi tra cứu. Tên tool và tham số Gemini trả về vẫn qua kiểm tra trong Core và Fashion.
+Khi đã rõ loại, adapter gửi schema của tool trong request `generateContent` ở chế độ `AUTO`. Gemini nhận loại đã xác định và ngữ cảnh ngân sách. Nếu model bỏ đề xuất, đổi loại hoặc trả đề xuất sai định dạng, run báo lỗi theo cơ chế hiện tại. Luồng hỏi loại kết thúc trước bước gọi model chọn tool.
 
 Sau khi tra cứu và validate kết quả, Core gọi lượt trả lời cuối với cùng deadline. Adapter gửi lại lượt đề xuất gốc, gồm chữ ký suy luận nếu Gemini trả về, rồi gửi các dòng catalog qua `functionResponse`. Lượt cuối đặt chế độ `NONE`; phản hồi chứa một yêu cầu gọi tool mới làm run `FAILED`. Hai lượt model dùng chung circuit breaker và mỗi lượt áp dụng chính sách retry hiện có. Retry lượt cuối chỉ gửi lại kết quả đã có.
 
 Gemini chọn một mã sản phẩm trong kết quả. Fashion đối chiếu mã với catalog và dựng gợi ý từ tên, giá, tồn kho đã validate. Nếu mã rỗng, lạ hoặc model trả thêm nội dung, Stylist dùng câu trả lời catalog mặc định. Kết quả rỗng vẫn dùng thông báo không tìm thấy. [Tài liệu Gemini GenerateContent](https://ai.google.dev/api/generate-content)
 
-`GeminiToolCallingModelTest` dùng Gemini giả lập qua HTTP để kiểm tra payload hai lượt, retry lượt cuối và từ chối gọi tool lần nữa. `CatalogToolChatIT` kiểm tra câu trả lời và run đã lưu qua API chat với PostgreSQL. Smoke test Gemini thật trước đây xác nhận bước đề xuất tool. Lượt gửi kết quả về Gemini thật và streaming còn chờ kiểm thử hoặc triển khai.
+`GeminiToolCallingModelTest` dùng Gemini giả lập qua HTTP để kiểm tra payload hai lượt, retry lượt cuối và từ chối gọi tool lần nữa. `CatalogToolChatIT` kiểm tra câu trả lời và run đã lưu qua API chat với PostgreSQL. Bộ ca tiếng Việt ngày 17/12/2026 xác nhận Gemini thật chọn được sản phẩm từ kết quả tra cứu. Streaming vẫn là bước triển khai sau. [Cách chạy bộ ca](kiem-thu-gemini-catalog.md)

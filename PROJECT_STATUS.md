@@ -1,11 +1,13 @@
 # FITORA Project Status
 
-Last updated: 2026-12-16
+Last updated: 2026-12-17
 Source reviewed: `origin/develop` at `f3c3041` and `feat/stylist-agentic-loop`.
 
 ## Current milestone
 
 The opt-in Stylist workflow now sends the validated output of its single read-only `search_catalog` call back to Gemini. Core owns permissions, tool execution and the run deadline across both model steps. The adapter preserves the Gemini proposal state and prevents another tool call at the final step. Fashion verifies the selected product code and renders the reply from the catalog rows. The default Stylist flow uses vector retrieval. See [tool runtime](docs/agents-and-tools.md#6-tool-runtime-cho-stylist).
+
+For the opt-in catalog path, the owner selected a single clarification question when product type is unclear. Fashion resolves a type from the current user turn or a relevant refinement, asks before model tool planning when it cannot resolve one, and enforces that type on the catalog proposal. The budget remains optional.
 
 The source layout refactor groups Core by agent, conversation, run, execution, provider, tool, and auth responsibilities. It groups Gemini, mock adapters, and evaluation runners in Infrastructure, Fashion classifiers in routing, and Bootstrap chat handlers and integration tests by feature. Java package names and callers were updated within the existing Maven modules. See the [package organization rules](AGENTS.md#package-organization).
 
@@ -38,7 +40,7 @@ The modular foundation, public catalog search, unified product storage, and an i
 
 ## Design assessment
 
-- Core and Fashion keep provider and persistence dependencies behind ports. The synchronous runtime implements conversation ownership, bounded provider retries, admission, overlap rejection and persisted run outcomes. The opt-in catalog tool demonstrates startup registration, permissions, input/output validation and a one-call limit (FR-07/08/10). A live smoke test verified Gemini tool selection. The new final model step still needs live-provider verification (FR-09). Broader tool orchestration and streamed delivery (FR-13) remain open. See [requirements](docs/REQUIREMENTS.md) and [ADR 0002](docs/adr/0002-streaming-turns-and-single-instance-mvp.md).
+- Core and Fashion keep provider and persistence dependencies behind ports. The synchronous runtime implements conversation ownership, bounded provider retries, admission, overlap rejection and persisted run outcomes. The opt-in catalog tool demonstrates startup registration, permissions, input/output validation and a one-call limit (FR-07/08/10). The Vietnamese evaluation verified the tool proposal and final product selection on live Gemini (FR-09). Broader tool orchestration and streamed delivery (FR-13) remain open. See [requirements](docs/REQUIREMENTS.md) and [ADR 0002](docs/adr/0002-streaming-turns-and-single-instance-mvp.md).
 - The project owner selected fashion.products as the canonical product table and approved demo stock on 2026-12-01. V6 keeps existing UUIDs and embeddings, copies legacy catalog rows, and leaves pre-existing products with unknown stock hidden from the public API until their stock is set. See [catalog migration](docs/thong-nhat-catalog.md).
 - On 2026-12-01 the project owner chose structured product-type and inclusive maximum-price filters for the first Stylist workflow. Both filters are optional; preserve in-stock-first ordering and show matching out-of-stock products. Evaluate vector search for later integration; it is not part of the first workflow. The first slice must not claim a product fits an occasion or style without supporting catalog data. Confirm image attachment scope separately.
 - The Stylist added on develop instead always uses vector retrieval with no filters; the retriever does not return availability and excludes products without embeddings. Its free-text output is not fully grounded. Reconcile this prototype with the approved first workflow before relying on it for product advice. Fit Advisor and its profile-gender migration also arrived on develop.
@@ -50,6 +52,11 @@ The modular foundation, public catalog search, unified product storage, and an i
 - Previous catalog smoke used PostgreSQL 17 and a different V2. Current Compose uses pgvector PostgreSQL 16 and V2 core schema. Existing local data requires a planned migration or agreed reset. Do not rewrite applied Flyway history.
 
 ## Verification
+
+- Stylist product-type clarification on 2026-12-17: `.\scripts\dev.ps1 test` and `.\scripts\dev.ps1 verify` passed 168 fast tests. The clean verification also passed 80 PostgreSQL integration tests. The catalog chat test verifies a clarification without tool execution, a subsequent lookup with the earlier budget, a lookup without a budget, and a lower budget in the same conversation. `git diff --check` passed.
+- Live clarification verification on 2026-12-17: `.\scripts\dev.ps1 eval-gemini-catalog` passed 21 focused tests and all five scored chat turns using `gemini-3.5-flash-lite`. The open-ended office request returned the product-type question, completed the run, and executed zero catalog calls. Both budget turns executed the tool once and recommended in-stock shirts at 300,000 and 250,000 VND. The empty catalog result and Fit Advisor routing also passed.
+
+- Live Stylist tool continuation on 2026-12-17: `.\scripts\dev.ps1 eval-gemini-catalog` reported BUILD SUCCESS with `gemini-3.5-flash-lite`, 21 focused tests, four scored turns passed and one observation. Both budget turns executed `search_catalog` once and recommended the in-stock `EVAL-SHIRT-250` at 250,000 VND. The open-ended office request searched once and recommended the in-stock `EVAL-SHIRT-300` at 300,000 VND. Empty results and routing to Fit Advisor passed. The runner now requires a verified recommendation in scored turns with catalog matches. See [evaluation instructions](docs/kiem-thu-gemini-catalog.md).
 
 - Stylist tool continuation on 2026-12-16: `.\scripts\dev.ps1 test` passed 165 tests. `.\scripts\dev.ps1 verify` passed 165 fast tests and 80 PostgreSQL integration tests with no failures or skips. The Gemini HTTP stub verifies that the original proposal and signature are preserved, the retry reuses the validated result without querying again, and a second tool request is rejected. Core tests reject late replies and keep invalid results out of the continuation. The chat integration test verifies the grounded recommendation and persisted run. `git diff --check` passed. This slice has no live-provider verification yet.
 
@@ -96,7 +103,7 @@ The modular foundation, public catalog search, unified product storage, and an i
 
 ## Next action
 
-Rerun the Vietnamese Gemini catalog evaluation on `feat/stylist-agentic-loop` to verify that live Gemini accepts the native tool response and selects only products from the validated catalog. See [evaluation instructions](docs/kiem-thu-gemini-catalog.md).
+Review the opt-in clarification change. Coordinate the default catalog-tool setting and define the streaming HTTP event contract for FR-13 with the client integrator.
 
 Share the committed branch with the load tester. The load tester will deploy on their VM, repeat the two-port HTTP smoke check before benchmarking, and validate the initial circuit breaker thresholds with real Gemini traffic when credentials are available.
 
