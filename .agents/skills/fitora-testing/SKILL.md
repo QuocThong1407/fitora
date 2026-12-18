@@ -12,7 +12,7 @@ Start with the affected acceptance criteria in [REQUIREMENTS.md](../../../docs/R
 | Core policies and Fashion rules | Plain Java with deterministic port implementations and controlled clocks where needed. |
 | LLM adapter mapping and failures | Controlled provider responses or an HTTP stub. Verify the SDK or transport boundary that changed. |
 | Flyway, SQL, or transaction semantics | Real PostgreSQL via the existing Testcontainers setup. |
-| HTTP, security, wiring, or streaming | Use the relevant Spring test boundary. Verify actual response events over HTTP when order, delivery, or serialization matters. |
+| HTTP, security, wiring, or streaming | Use the relevant Spring test boundary. Verify actual response events over HTTP when order, delivery, or serialization matters, and validate documented schemas with `OpenApiResponseContract` when changing REST/SSE contracts. |
 
 For an affected Agent turn, pick the cases that prove its requirement:
 

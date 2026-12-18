@@ -5,12 +5,12 @@ description: Design or change FITORA LLM provider adapters and their Core contra
 
 # FITORA LLM Provider Adapters
 
-Read the relevant LLM and execution requirements in [REQUIREMENTS.md](../../../docs/REQUIREMENTS.md) and the provider and run boundaries in [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md). Inspect the current port, adapters, wiring, and dependency versions. Verify the specific model and SDK capabilities against official provider documentation when integrating them.
+Read the relevant LLM and execution requirements in [REQUIREMENTS.md](../../../docs/REQUIREMENTS.md) and the provider and run boundaries in [ARCHITECTURE.md](../../../docs/ARCHITECTURE.md). Inspect the current port, adapters, wiring, and dependency versions. Verify the specific Gemini model and API capabilities using the `gemini-api-docs` MCP server (or official provider documentation) before integrating them.
 
 ## Keep responsibilities at the correct boundary
 
 - **Core** owns the provider-neutral request, result, and failure semantics. It owns the run deadline, retry eligibility, attempt budget, and tool permissions and validation. Express model differences as capabilities. Keep orchestration independent of provider identity.
-- **Infrastructure** implements the port. It handles provider credentials, transport timeouts within the supplied remaining budget, and mapping SDK responses, tool calls, and failures into neutral outcomes. Disable SDK retries where possible. If an adapter must retry internally, account for those attempts within the Core budget and deadline. Never let an SDK default silently add a second retry policy. For retry changes, verify the actual outbound attempt count against a controlled provider response.
+- **Infrastructure** implements the port. It handles provider credentials, transport timeouts within the supplied remaining budget, the shared per-instance Resilience4j circuit breaker for Gemini calls, and mapping SDK/REST responses, tool calls, and failures into neutral outcomes. Disable SDK retries where possible. If an adapter must retry internally, account for those attempts within the Core budget and deadline. Never let an SDK default silently add a second retry policy. For retry changes, verify the actual outbound attempt count against a controlled provider response.
 - **Bootstrap** binds configuration, selects the adapter and model, authenticates the API caller, and maps run events to the client stream. **Fashion** owns catalog rules and recommendation logic.
 
 ## Map provider behavior explicitly
