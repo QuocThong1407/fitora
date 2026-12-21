@@ -51,3 +51,12 @@ Chat ảnh chỉ kiểm tra định dạng và băm nội dung trước admissio
 ## Deadline và retry
 
 Run dùng `FITORA_RUN_TIMEOUT` có thể cấu hình, mặc định `60s`. Khi hết hạn, hệ thống ghi `TIMED_OUT` và trả HTTP 504 cùng mã run và hội thoại nếu ghi thành công. Hội thoại tiếp tục báo bận cho đến khi tác vụ bị ngắt thực sự dừng. Deadline không bảo đảm provider hoặc truy vấn database dừng ngay lập tức. Xem [thiết kế deadline và retry](thiet-ke-deadline-retry.md).
+
+## Streaming lượt chat (`POST /api/chat/stream`)
+
+Endpoint `POST /api/chat/stream` triển khai luồng SSE (`text/event-stream`) theo [ADR 0002](adr/0002-streaming-turns-and-single-instance-mvp.md) và `FR-13`, song song với `POST /api/chat` JSON hiện tại. `POST /api/chat/image` vẫn giữ nguyên phản hồi JSON ở lát cắt này.
+
+- **Admission trước khi mở stream:** Xác thực JWT, kiểm tra quyền sở hữu hội thoại, chống trùng `requestId`, giữ khóa `CONVERSATION_BUSY` (ưu tiên hơn overload) và `Semaphore` capacity đều chạy đồng bộ trước khi tạo `SseEmitter`. Mọi lỗi pre-stream trả HTTP `application/problem+json` hoặc `ApiError` giống `/api/chat` mà không tạo run, ghi tin nhắn hay gọi provider/tool.
+- **Sự kiện SSE có thứ tự:** `run_started` -> `progress` (`routing`, `tool_running`, `generating`) -> `content` (`sequence` tăng dần, chỉ phát nội dung đã kiểm chứng) -> một terminal event duy nhất (`completed`, `failed`, hoặc `timed_out`). Với `CatalogStylistAgent`, bước `content` phát tóm tắt kết quả catalog đã validate trước, sau đó phát gợi ý sản phẩm đã đối chiếu catalog. Sự kiện `completed` chỉ được phát **sau khi** PostgreSQL commit xong tin assistant và trạng thái `COMPLETED`.
+- **Ngắt kết nối client (Finish & Persist):** Khi client đóng kết nối sớm, `SseRunEventSink` dừng ghi SSE mà không ném lỗi, tăng counter `fitora.runs.stream.disconnected`, và worker vẫn chạy tiếp trong `RunDeadline` để lưu kết quả cuối vào database (tra cứu lại qua `GET /api/runs/{runId}`, `GET /api/runs/by-request/{requestId}` và lịch sử hội thoại). Khóa hội thoại V14 và slot capacity chỉ được nhả khi cả luồng xử lý run và worker đều kết thúc.
+- **Quan sát:** `RunMonitoring` ghi `fitora.runs.stream.first_event` (thời gian tới `run_started`), `fitora.runs.stream.first_content` (thời gian tới chunk `content` đầu tiên) và `fitora.runs.stream.disconnected`, không gắn nhãn high-cardinality (`userId`, `conversationId`, `runId`). Header phản hồi đặt `Cache-Control: no-cache` và `X-Accel-Buffering: no`. Chi tiết schema nằm trong [OpenAPI](openapi/fitora.yaml).

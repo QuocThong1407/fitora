@@ -63,7 +63,7 @@ NFR-03 and NFR-04 apply as each runtime capability is implemented, not only duri
 
 ### Confirmed current product slices
 
-The owner selected public read-only catalog search, JWT access and rotating refresh sessions for the initial authentication slice, partial measurement updates, and authenticated text-only conversation history. Their detailed behavior and limitations are documented in the [decision register](DECISIONS.md) and the linked feature documents. These selections do not imply the complete agent runtime is implemented.
+The owner confirmed public read-only catalog search, JWT access and rotating refresh sessions, partial measurement updates, authenticated text-only conversation history, run lifecycle with `requestId` deduplication, `60s` deadline / 2-attempt retry, admission (`10`/instance) with V14 fencing, Stylist product-type clarification, and Slice 1 SSE streaming (`POST /api/chat/stream`). Their detailed behavior and limits are documented in the [decision register](DECISIONS.md) and linked feature guides.
 
 ### Proposed Performance Baseline
 
@@ -107,10 +107,9 @@ The functional tables specify acceptance criteria for individual requirements. U
 
 ## Open Decisions
 
-- Define any additional Stylist search criteria and which missing details require a follow-up. The first catalog slice uses optional type and inclusive maximum price filters.
-- Define the stream framing, event schema, and client disconnect behavior. The confirmed admission policy rejects overlapping turns in the same conversation as busy.
-- Confirm the live provider/model for the demonstration, its required capabilities and quota/budget. Gemini has a prototype adapter but has not been verified live. JWT was selected and implemented for the initial authentication slice; later security enhancements remain open.
-- Define the run states and outcome taxonomy, how an interrupted run is recovered, any read API for run results, exact admission/deadline/retry limits, and safe behavior when a client retries a request whose outcome is unknown.
-- Define telemetry fields, metric labels and measurements, retention/access, alert thresholds and collection/deployment tooling without exposing sensitive data.
-- Agree the catalog-tool contract with the Fashion developer, including filter, availability, empty-result and failure behavior, before integrating the tool.
-- Confirm or revise the proposed performance baseline and record the live-provider benchmark workload and budget. Document queueing separately if asynchronous execution enters scope.
+- Decide whether `FITORA_TOOLS_CATALOG_ENABLED` becomes `true` by default and define any additional Stylist search criteria beyond optional type and inclusive maximum price.
+- Decide future streaming enhancements beyond Slice 1 (`POST /api/chat/stream`, Finish & Persist): token-level Gemini `streamGenerateContent` (preserving grounding) and streaming for `POST /api/chat/image`.
+- Confirm sustained live-provider benchmark workload, quota/budget, and circuit breaker calibration on `gemini-3.5-flash-lite` (the Vietnamese catalog smoke/eval already passed). Production authentication hardening (login rate limiting, email verification, refresh-token replay revocation) remains open.
+- Define per-query DB timeouts for Fashion/tool queries and recovery behavior without a same-ID restart. Initial run states, `requestId` deduplication, and V14 fencing are already implemented.
+- Finalize external observability deployment: Prometheus scraping, Grafana dashboards, alert thresholds, retention, and exporting `CacheCounters` / Resilience4j metrics without exposing sensitive data or high-cardinality labels. See [monitoring design](thiet-ke-giam-sat-prometheus-grafana.md).
+- Confirm or revise the proposed performance baseline and run formal sustained k6/JMeter load tests (reporting mock and live-provider measurements separately, and 1 vs 2 instances fairly if claiming horizontal scaling). Document queueing separately if asynchronous execution enters scope.

@@ -118,9 +118,13 @@ The first implementation slice is [public catalog search by product type and bud
 - **Catalog and model.** The catalog supplies product names, prices, and availability. The model interprets the shopper's request and explains suggestions using retrieved facts. A failed lookup and a successful search with no matches are distinct outcomes.
 - **Application and dependencies.** FITORA owns admission decisions, run state, and handling failures from tools and providers. PostgreSQL stores project data. The external model provider supplies inference and has its own capabilities and quotas. Platform benchmarks and live-provider measurements are reported separately.
 
-### Deferred Extensions
+### Previously Deferred — Now Implemented in Code
 
-Fit Advisor, Visual Search, retrieval-augmented generation (RAG), vector search and long-term memory, a separate recommendation service, Redis, message brokers and queued execution, dynamic plugin loading, and a second live LLM provider are potential extensions. Bring an extension into scope through an accepted requirement or architecture decision.
+Fit Advisor, Visual Search, RAG/pgvector product retrieval, and embedded Hazelcast caching (with optional TCP-IP cluster join) were deferred in the initial foundation scope and have since been implemented alongside the core platform. See [agents-and-tools.md](agents-and-tools.md) and [PROJECT_STATUS.md](../PROJECT_STATUS.md) for current evidence.
+
+### Still Deferred Extensions
+
+A separate recommendation service, Redis, message brokers and queued execution, dynamic plugin loading, and a second live LLM provider remain potential extensions. Bring an extension into scope through an accepted requirement or architecture decision.
 
 ### Outside Project Scope
 
@@ -133,6 +137,6 @@ Production storefront and mobile application development, checkout and payments,
 | Exact Stylist demo scenarios and acceptance criteria beyond the first catalog slice | Functional requirements |
 | Live provider and model selection, required capabilities, and provider quotas | Technical design |
 | Target workload, test environment, measurement duration, and pass/fail thresholds | Nonfunctional requirements and test plan |
-| Stream framing and client disconnect behavior | API and runtime technical design |
+| Stream framing and client disconnect behavior (Slice 1 resolved: `POST /api/chat/stream`, Finish & Persist; token-level provider streaming remains open) | [Run lifecycle](run-lifecycle.md#streaming-lượt-chat-post-apichatstream) and [OpenAPI](openapi/fitora.yaml) |
 
 See [Business Requirements](#business-requirements) for stakeholder needs, [Project Objectives](#project-objectives) for evaluation evidence, and [ADR 0001](adr/0001-modular-monolith.md) for the architecture decision.
