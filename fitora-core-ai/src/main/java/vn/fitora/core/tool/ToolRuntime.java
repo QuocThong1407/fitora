@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import vn.fitora.core.conversation.Message;
 import vn.fitora.core.execution.ProviderRetryPolicy;
@@ -55,16 +56,21 @@ public final class ToolRuntime {
 
     public Optional<Map<String, Object>> run(String agent, ToolCallingModel model, List<Message> messages,
             RunDeadline deadline, UUID runId) {
-        return executeTurn(agent, model, messages, deadline, runId, false).map(TurnResult::output);
+        return executeTurn(agent, model, messages, deadline, runId, false, null).map(TurnResult::output);
     }
 
     public Optional<TurnResult> runTurn(String agent, ToolCallingModel model, List<Message> messages,
             RunDeadline deadline, UUID runId) {
-        return executeTurn(agent, model, messages, deadline, runId, true);
+        return executeTurn(agent, model, messages, deadline, runId, true, null);
+    }
+
+    public Optional<TurnResult> runTurn(String agent, ToolCallingModel model, List<Message> messages,
+            RunDeadline deadline, UUID runId, Consumer<Map<String, Object>> onValidatedOutput) {
+        return executeTurn(agent, model, messages, deadline, runId, true, onValidatedOutput);
     }
 
     private Optional<TurnResult> executeTurn(String agent, ToolCallingModel model, List<Message> messages,
-            RunDeadline deadline, UUID runId, boolean complete) {
+            RunDeadline deadline, UUID runId, boolean complete, Consumer<Map<String, Object>> onValidatedOutput) {
         checkActive(deadline);
         List<Tool.Definition> allowed = allowedByAgent.getOrDefault(agent, List.of());
         if (allowed.isEmpty()) {
@@ -82,6 +88,10 @@ public final class ToolRuntime {
             ToolCall call = proposed.call();
             Tool<?, ?> tool = call.name() == null ? null : registry.get(call.name());
             Map<String, Object> output = execute(tool, call, allowed, deadline, runId);
+            if (onValidatedOutput != null) {
+                onValidatedOutput.accept(output);
+                checkActive(deadline);
+            }
             Optional<String> reply = complete
                     ? proposed.followUp().map(followUp -> finish(followUp, output, deadline))
                     : Optional.empty();

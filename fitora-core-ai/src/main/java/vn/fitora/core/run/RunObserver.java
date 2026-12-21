@@ -10,4 +10,7 @@ public interface RunObserver {
     void busy();
     default void overloaded() { }
     default void admissionMetrics(int capacity, IntSupplier occupied, IntSupplier lingering) { }
+    default void streamFirstEvent(UUID run, long latencyNanos) { }
+    default void streamFirstContent(UUID run, long latencyNanos) { }
+    default void streamDisconnected(UUID run) { }
 }

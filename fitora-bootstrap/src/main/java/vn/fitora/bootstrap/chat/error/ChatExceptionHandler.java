@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import vn.fitora.bootstrap.api.ApiProblemResponses;
 import vn.fitora.bootstrap.chat.ChatController;
+import vn.fitora.bootstrap.chat.stream.ChatStreamController;
 import vn.fitora.bootstrap.chat.image.ChatImageController;
 import vn.fitora.bootstrap.chat.image.InvalidImageException;
 import vn.fitora.bootstrap.error.ApiError;
@@ -20,7 +21,7 @@ import vn.fitora.core.run.RunOverloadedException;
 import vn.fitora.core.run.RunPersistenceException;
 import vn.fitora.core.run.RunTimedOutException;
 
-@RestControllerAdvice(assignableTypes = { ChatController.class, ChatImageController.class })
+@RestControllerAdvice(assignableTypes = { ChatController.class, ChatStreamController.class, ChatImageController.class })
 public class ChatExceptionHandler {
     private static final System.Logger LOG = System.getLogger(ChatExceptionHandler.class.getName());
 

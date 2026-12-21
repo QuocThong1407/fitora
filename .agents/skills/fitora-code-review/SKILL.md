@@ -33,6 +33,7 @@ Use these FITORA checks when the change touches the corresponding path:
 - **Agent runs and streaming:** Check access and admission before model or tool work. An overlapping turn must be rejected before streaming begins. Verify that successful terminal events follow committed outcomes and failure paths release capacity.
 - **Provider and catalog:** Check retry and deadline ownership in Core, provider mapping in Infrastructure, and tool authorization independent of model intent. Verify catalog facts before they reach a client response.
 - **Persistence and API:** Check the effect on existing data and callers. Look for database transactions held during provider calls, edits to applied migrations, and DTO changes that break existing clients.
+- **Team ownership:** Flag any unintended modification to teammate-owned Fashion domain, cache, seed, or evaluation files listed in `.agents/rules/fitora-project-scope.md`.
 
 ## Report actionable findings
 

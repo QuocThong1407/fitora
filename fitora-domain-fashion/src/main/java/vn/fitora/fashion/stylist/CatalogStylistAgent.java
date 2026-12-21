@@ -10,6 +10,7 @@ import vn.fitora.core.agent.Agent;
 import vn.fitora.core.agent.AgentRequest;
 import vn.fitora.core.agent.AgentResponse;
 import vn.fitora.core.agent.AgentResponseType;
+import vn.fitora.core.agent.AgentStreamSink;
 import vn.fitora.core.conversation.Message;
 import vn.fitora.core.conversation.MessageRole;
 import vn.fitora.core.tool.Tool;
@@ -47,15 +48,33 @@ public final class CatalogStylistAgent implements Agent {
 
     @Override
     public AgentResponse handle(AgentRequest request) {
+        return handle(request, AgentStreamSink.NOOP);
+    }
+
+    @Override
+    public AgentResponse handle(AgentRequest request, AgentStreamSink sink) {
+        AgentStreamSink events = sink == null ? AgentStreamSink.NOOP : sink;
         var type = StylistProductType.resolve(request.message(), request.context().messages());
         if (type.isEmpty()) {
+            events.content(StylistProductType.QUESTION);
             return new AgentResponse(StylistProductType.QUESTION, AgentResponseType.TEXT, Map.of(), Map.of());
         }
         try {
             String requiredType = type.orElseThrow();
+            events.progress("tool_running", name());
+            String[] emittedSummary = new String[1];
             return tools.runTurn(name(), modelForType(requiredType), prompt(request, requiredType),
-                            request.deadline(), request.runId())
-                    .map(this::catalogReply)
+                            request.deadline(), request.runId(), validatedOutput -> {
+                                List<?> products = (List<?>) validatedOutput.get("products");
+                                if (products != null && !products.isEmpty()) {
+                                    String summary = "Danh mục trả về " + products.size()
+                                            + " sản phẩm phù hợp với bộ lọc đã tra cứu.";
+                                    emittedSummary[0] = summary;
+                                    events.content(summary);
+                                    events.progress("generating", name());
+                                }
+                            })
+                    .map(turn -> catalogReply(turn, emittedSummary[0], events))
                     .orElseThrow();
         } catch (ToolFailure failure) {
             return new AgentResponse("Hiện mình chưa thể tra cứu danh mục. Bạn hãy thử lại sau.",
@@ -99,24 +118,31 @@ public final class CatalogStylistAgent implements Agent {
         return messages;
     }
 
-    private AgentResponse catalogReply(ToolRuntime.TurnResult turn) {
+    private AgentResponse catalogReply(ToolRuntime.TurnResult turn, String emittedSummary, AgentStreamSink events) {
         Map<String, Object> result = turn.output();
         List<?> products = (List<?>) result.get("products");
         int count = products.size();
         if (count == 0) {
-            return new AgentResponse("Không tìm thấy sản phẩm phù hợp với bộ lọc đã tra cứu.",
-                    AgentResponseType.TEXT, result, Map.of());
+            String emptyMsg = "Không tìm thấy sản phẩm phù hợp với bộ lọc đã tra cứu.";
+            events.content(emptyMsg);
+            return new AgentResponse(emptyMsg, AgentResponseType.TEXT, result, Map.of());
         }
-        String reply = "Danh mục trả về " + count + " sản phẩm phù hợp với bộ lọc đã tra cứu.";
+        String summary = emittedSummary != null ? emittedSummary
+                : "Danh mục trả về " + count + " sản phẩm phù hợp với bộ lọc đã tra cứu.";
+        if (emittedSummary == null) {
+            events.content(summary);
+        }
+        String recommendation = "";
         String selectedCode = turn.reply().map(String::strip).orElse("");
         for (Object row : products) {
             Map<?, ?> product = (Map<?, ?>) row;
             if (!"-".equals(selectedCode) && selectedCode.equals(product.get("code"))) {
                 String stock = Boolean.TRUE.equals(product.get("inStock")) ? "còn hàng" : "hết hàng";
-                reply += " Gợi ý: " + product.get("name") + " (" + product.get("priceVnd") + " VND, " + stock + ").";
+                recommendation = " Gợi ý: " + product.get("name") + " (" + product.get("priceVnd") + " VND, " + stock + ").";
+                events.content(recommendation);
                 break;
             }
         }
-        return new AgentResponse(reply, AgentResponseType.PRODUCT_LIST, result, Map.of());
+        return new AgentResponse(summary + recommendation, AgentResponseType.PRODUCT_LIST, result, Map.of());
     }
 }

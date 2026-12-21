@@ -28,7 +28,13 @@ public class AgentOrchestrator {
     }
 
     public AgentResponse handle(AgentRequest request) {
+        return handle(request, AgentStreamSink.NOOP);
+    }
+
+    public AgentResponse handle(AgentRequest request, AgentStreamSink sink) {
         Objects.requireNonNull(request, "request");
+        AgentStreamSink events = sink == null ? AgentStreamSink.NOOP : sink;
+        events.progress("routing", "router");
         String intent;
         try {
             intent = classifier.classify(request, Set.copyOf(agentsByIntent.keySet()));
@@ -43,7 +49,7 @@ public class AgentOrchestrator {
             return new AgentResponse("Bạn muốn được tư vấn size hay gợi ý phối đồ?",
                     AgentResponseType.TEXT, Map.of(), Map.of("agent", "router"));
         }
-        AgentResponse response = agent.handle(request);
+        AgentResponse response = agent.handle(request, events);
         Map<String, Object> metadata = new LinkedHashMap<>(response.metadata());
         metadata.put("agent", agent.name());
         return new AgentResponse(response.text(), response.type(), response.data(), metadata);
