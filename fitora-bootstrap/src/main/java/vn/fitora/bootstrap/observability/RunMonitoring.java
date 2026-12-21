@@ -36,4 +36,14 @@ public final class RunMonitoring implements RunObserver {
         registry.gauge("fitora.admission.occupied", occupied, IntSupplier::getAsInt);
         registry.gauge("fitora.admission.lingering", lingering, IntSupplier::getAsInt);
     }
+    @Override public void streamFirstEvent(UUID run, long latencyNanos) {
+        registry.timer("fitora.runs.stream.first_event").record(latencyNanos, TimeUnit.NANOSECONDS);
+    }
+    @Override public void streamFirstContent(UUID run, long latencyNanos) {
+        registry.timer("fitora.runs.stream.first_content").record(latencyNanos, TimeUnit.NANOSECONDS);
+    }
+    @Override public void streamDisconnected(UUID run) {
+        registry.counter("fitora.runs.stream.disconnected").increment();
+        LOG.log(System.Logger.Level.INFO, "run_stream_disconnected runId={0}", run);
+    }
 }

@@ -35,6 +35,7 @@ public class SecurityConfiguration {
                                 "/api/auth/logout")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/chat").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/chat/stream").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/chat/image").authenticated()
                         .requestMatchers(HttpMethod.PATCH, MeasurementsController.PATH).authenticated()
                         .requestMatchers(HttpMethod.PATCH, ProfileController.PATH).authenticated()

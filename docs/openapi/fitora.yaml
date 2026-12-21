@@ -549,6 +549,131 @@ paths:
                       code: { const: RUN_TIMED_OUT }
                       runId: { type: string, format: uuid }
                       sessionId: { type: string, format: uuid }
+  /api/chat/stream:
+    post:
+      tags: [Chat]
+      operationId: chatStream
+      summary: Start or continue a conversation with SSE streaming (FR-13)
+      security:
+        - BearerAuth: []
+      description: |
+        Admits the turn synchronously before opening a text/event-stream response.
+        Auth, ownership, busy, overload, duplicate request, and admission persistence
+        failures are returned as HTTP error responses before any stream opens.
+        Once admitted, ordered SSE events are emitted: run_started, progress, content
+        (validated chunks only), and a single terminal event (completed, failed, or timed_out).
+        The completed event is emitted only after the assistant reply and run outcome are committed.
+        On client disconnect, the worker continues to completion or deadline and persists the result
+        for lookup via /api/runs/{id}, /api/runs/by-request/{requestId}, and conversation history.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                sessionId: { type: [string, 'null'], format: uuid }
+                message: { type: string, minLength: 1, maxLength: 4000 }
+                requestId: { type: [string, 'null'], format: uuid }
+      responses:
+        '200':
+          description: |
+            Server-Sent Events stream (Cache-Control: no-cache, X-Accel-Buffering: no).
+            Event names map to StreamRunStartedEvent, StreamProgressEvent, StreamContentEvent,
+            StreamCompletedEvent, and StreamTerminalErrorEvent JSON payloads.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: |
+                  SSE frames formatted as `event: <name>` and `data: <json>`.
+                  Event types:
+                  - `run_started`: StreamRunStartedEvent
+                  - `progress`: StreamProgressEvent
+                  - `content`: StreamContentEvent
+                  - `completed`: StreamCompletedEvent (terminal, emitted after DB commit)
+                  - `failed`: StreamTerminalErrorEvent (terminal)
+                  - `timed_out`: StreamTerminalErrorEvent (terminal)
+        '400':
+          description: Malformed or invalid request returned before opening the stream.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, message]
+                properties:
+                  code: { type: string, enum: [VALIDATION_ERROR, MALFORMED_REQUEST] }
+                  message: { type: string }
+        '401': { description: Authentication required before opening the stream. }
+        '403':
+          description: Authenticated identity does not have an existing user record.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - properties:
+                      status: { const: 403 }
+                      code: { const: USER_NOT_FOUND }
+        '404':
+          description: Conversation does not exist or is not owned by the caller.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - properties:
+                      status: { const: 404 }
+                      code: { const: CONVERSATION_NOT_FOUND }
+        '409':
+          description: The conversation has an active worker, the request is already accepted, or the request ID was reused for different input.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - properties:
+                      status: { const: 409 }
+                      code: { enum: [CONVERSATION_BUSY, REQUEST_ALREADY_ACCEPTED, REQUEST_ID_CONFLICT] }
+                      runId: { type: string, format: uuid }
+                      sessionId: { type: string, format: uuid }
+                      runStatus: { type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED, TIMED_OUT] }
+        '500':
+          description: An unexpected processing or persistence error occurred before opening the stream.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - properties:
+                      status: { const: 500 }
+                      code: { const: INTERNAL_ERROR }
+        '503':
+          description: Run capacity is exhausted, persistence is unavailable, or the instance is stopping before opening the stream.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - oneOf:
+                      - type: object
+                        required: [code]
+                        properties:
+                          status: { const: 503 }
+                          code: { const: RUN_OVERLOADED }
+                      - type: object
+                        required: [code]
+                        properties:
+                          status: { const: 503 }
+                          code: { const: INSTANCE_UNAVAILABLE }
+                      - type: object
+                        required: [code]
+                        properties:
+                          status: { const: 503 }
+                          code: { const: RUN_PERSISTENCE_UNAVAILABLE }
+                          runId: { type: string, format: uuid }
+                          sessionId: { type: string, format: uuid }
   /api/chat/image:
     post:
       tags: [Chat]
@@ -920,3 +1045,40 @@ components:
         code:
           type: string
           description: Machine-readable error code.
+    StreamRunStartedEvent:
+      type: object
+      required: [runId, sessionId]
+      properties:
+        runId: { type: string, format: uuid }
+        sessionId: { type: string, format: uuid }
+    StreamProgressEvent:
+      type: object
+      required: [runId, stage, agent]
+      properties:
+        runId: { type: string, format: uuid }
+        stage: { type: string, examples: [routing, tool_running, generating] }
+        agent: { type: string, examples: [router, fashion-stylist] }
+    StreamContentEvent:
+      type: object
+      required: [runId, sequence, delta]
+      properties:
+        runId: { type: string, format: uuid }
+        sequence: { type: integer, minimum: 1 }
+        delta: { type: string }
+    StreamCompletedEvent:
+      type: object
+      required: [runId, sessionId, agent, reply, data]
+      properties:
+        runId: { type: string, format: uuid }
+        sessionId: { type: string, format: uuid }
+        agent: { type: string }
+        reply: { type: string }
+        data: { type: object, additionalProperties: true }
+    StreamTerminalErrorEvent:
+      type: object
+      required: [runId, sessionId, code, message]
+      properties:
+        runId: { type: string, format: uuid }
+        sessionId: { type: string, format: uuid }
+        code: { type: string, enum: [RUN_FAILED, RUN_TIMED_OUT, INSTANCE_UNAVAILABLE, RUN_PERSISTENCE_UNAVAILABLE] }
+        message: { type: string }
