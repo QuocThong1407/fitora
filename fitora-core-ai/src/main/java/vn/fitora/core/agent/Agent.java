@@ -9,4 +9,8 @@ public interface Agent {
     Set<String> supportedIntents();
 
     AgentResponse handle(AgentRequest request);
+
+    default AgentResponse handle(AgentRequest request, AgentStreamSink sink) {
+        return handle(request);
+    }
 }
