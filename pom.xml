@@ -20,6 +20,7 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <archunit.version>1.4.1</archunit.version>
         <jacoco.version>0.8.16</jacoco.version>
+        <springdoc.version>3.3.0</springdoc.version>
     </properties>
     <dependencyManagement>
         <dependencies>

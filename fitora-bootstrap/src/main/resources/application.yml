@@ -67,3 +67,10 @@ fitora:
       multimodal-model: gemini-embedding-2
   security:
     jwt-secret: ${FITORA_JWT_SECRET:}
+springdoc:
+  api-docs:
+    enabled: ${FITORA_SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${FITORA_SWAGGER_ENABLED:false}
+    url: /openapi/fitora.yaml
+    disable-swagger-default-url: true

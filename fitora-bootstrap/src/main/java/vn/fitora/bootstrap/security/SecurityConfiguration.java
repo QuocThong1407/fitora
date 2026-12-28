@@ -1,6 +1,7 @@
 // fitora-bootstrap/src/main/java/vn/fitora/bootstrap/security/SecurityConfiguration.java
 package vn.fitora.bootstrap.security;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -21,25 +22,33 @@ import vn.fitora.bootstrap.profile.ProfileController;
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfiguration {
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, JwtDecoder decoder) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, JwtDecoder decoder,
+            @Value("${springdoc.swagger-ui.enabled:false}") boolean swaggerEnabled) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(requests -> requests
-                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, CatalogController.PRODUCT_SEARCH_PATH).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/conversations", "/api/conversations/*/messages")
-                        .authenticated()
-                        .requestMatchers(HttpMethod.GET, "/api/runs/*", "/api/runs/by-request/*").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/refresh",
-                                "/api/auth/logout")
-                        .permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/chat").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/api/chat/stream").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/api/chat/image").authenticated()
-                        .requestMatchers(HttpMethod.PATCH, MeasurementsController.PATH).authenticated()
-                        .requestMatchers(HttpMethod.PATCH, ProfileController.PATH).authenticated()
-                        .anyRequest().denyAll())
+                .authorizeHttpRequests(requests -> {
+                    requests
+                            .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                            .requestMatchers(HttpMethod.GET, CatalogController.PRODUCT_SEARCH_PATH).permitAll();
+                    if (swaggerEnabled) {
+                        requests.requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**",
+                                "/openapi/fitora.yaml", "/v3/api-docs/swagger-config").permitAll();
+                    }
+                    requests
+                            .requestMatchers(HttpMethod.GET, "/api/conversations", "/api/conversations/*/messages")
+                            .authenticated()
+                            .requestMatchers(HttpMethod.GET, "/api/runs/*", "/api/runs/by-request/*").authenticated()
+                            .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
+                                    "/api/auth/refresh", "/api/auth/logout")
+                            .permitAll()
+                            .requestMatchers(HttpMethod.POST, "/api/chat").authenticated()
+                            .requestMatchers(HttpMethod.POST, "/api/chat/stream").authenticated()
+                            .requestMatchers(HttpMethod.POST, "/api/chat/image").authenticated()
+                            .requestMatchers(HttpMethod.PATCH, MeasurementsController.PATH).authenticated()
+                            .requestMatchers(HttpMethod.PATCH, ProfileController.PATH).authenticated()
+                            .anyRequest().denyAll();
+                })
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.decoder(decoder)));
