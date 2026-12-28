@@ -8,6 +8,7 @@ COPY fitora-core-ai/ fitora-core-ai/
 COPY fitora-domain-fashion/ fitora-domain-fashion/
 COPY fitora-infrastructure/ fitora-infrastructure/
 COPY fitora-bootstrap/ fitora-bootstrap/
+COPY docs/openapi/ docs/openapi/
 
 RUN --mount=type=cache,target=/root/.m2 \
     ./mvnw -s .mvn/settings.xml -B -ntp -pl fitora-bootstrap -am -Dmaven.test.skip=true package

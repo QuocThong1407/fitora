@@ -4,3 +4,8 @@ spring:
   datasource:
     url: ${FITORA_DB_URL:jdbc:postgresql://localhost:5432/fitora}
     username: ${FITORA_DB_USERNAME:fitora}
+springdoc:
+  api-docs:
+    enabled: ${FITORA_SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${FITORA_SWAGGER_ENABLED:true}

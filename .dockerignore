@@ -6,3 +6,4 @@
 !.mvn/wrapper/maven-wrapper.properties
 !fitora-*/pom.xml
 !fitora-*/src/main/**
+!docs/openapi/fitora.yaml
