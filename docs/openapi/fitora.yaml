@@ -165,6 +165,13 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '429':
+          description: Rate limit exceeded for this client IP.
+          headers:
+            Retry-After: { schema: { type: integer, minimum: 1 } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/RateLimitProblem' }
         '500':
           description: Unexpected authentication failure.
           content:
@@ -199,6 +206,13 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '429':
+          description: Rate limit exceeded for this client IP.
+          headers:
+            Retry-After: { schema: { type: integer, minimum: 1 } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/RateLimitProblem' }
         '500':
           description: Unexpected authentication failure.
           content:
@@ -493,6 +507,13 @@ paths:
                       runId: { type: string, format: uuid }
                       sessionId: { type: string, format: uuid }
                       runStatus: { type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED, TIMED_OUT] }
+        '429':
+          description: Per-user chat rate limit exceeded before admission or execution.
+          headers:
+            Retry-After: { schema: { type: integer, minimum: 1 } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/RateLimitProblem' }
         '500':
           description: An unexpected processing or persistence error occurred.
           content:
@@ -639,6 +660,13 @@ paths:
                       runId: { type: string, format: uuid }
                       sessionId: { type: string, format: uuid }
                       runStatus: { type: string, enum: [RUNNING, COMPLETED, FAILED, INTERRUPTED, TIMED_OUT] }
+        '429':
+          description: Per-user chat rate limit exceeded before opening the stream.
+          headers:
+            Retry-After: { schema: { type: integer, minimum: 1 } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/RateLimitProblem' }
         '500':
           description: An unexpected processing or persistence error occurred before opening the stream.
           content:
@@ -769,6 +797,13 @@ paths:
                 properties:
                   code: { const: IMAGE_TOO_LARGE }
                   message: { type: string }
+        '429':
+          description: Per-user chat rate limit exceeded before image admission.
+          headers:
+            Retry-After: { schema: { type: integer, minimum: 1 } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/RateLimitProblem' }
         '503':
           description: Embedding or agent processing failed, run capacity is exhausted, persistence is unavailable, or the instance is stopping.
           content:
@@ -1045,6 +1080,15 @@ components:
         code:
           type: string
           description: Machine-readable error code.
+    RateLimitProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [retryAfterSeconds]
+          properties:
+            status: { const: 429 }
+            code: { const: RATE_LIMIT_EXCEEDED }
+            retryAfterSeconds: { type: integer, minimum: 1 }
     StreamRunStartedEvent:
       type: object
       required: [runId, sessionId]
