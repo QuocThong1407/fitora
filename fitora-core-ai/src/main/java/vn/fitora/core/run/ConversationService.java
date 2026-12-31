@@ -319,8 +319,7 @@ public final class ConversationService {
         String agent = null;
         String errorCode = null;
         try {
-            try {
-                emitNonTerminal(sink, emitLock, terminalEmitted, deadline, new RunEvent.Started(runId, sessionId));
+            emitNonTerminal(sink, emitLock, terminalEmitted, deadline, new RunEvent.Started(runId, sessionId));
                 observe(() -> observer.streamFirstEvent(runId, System.nanoTime() - started));
 
                 AgentStreamSink agentSink = new AgentStreamSink() {
@@ -431,18 +430,16 @@ public final class ConversationService {
                     emitPersistenceFailure(sink, emitLock, terminalEmitted, runId, sessionId);
                     return;
                 }
-                outcome = "COMPLETED";
-                emitTerminal(sink, emitLock, terminalEmitted,
-                        new RunEvent.Completed(runId, sessionId, agent, response.text(), response.data()));
-            } finally {
-                String recordedOutcome = outcome;
-                String recordedAgent = agent;
-                String recordedError = errorCode;
-                observe(() -> observer.finished(runId, sessionId, recordedOutcome, recordedAgent,
-                        recordedError, System.nanoTime() - started));
-            }
+            outcome = "COMPLETED";
+            emitTerminal(sink, emitLock, terminalEmitted,
+                    new RunEvent.Completed(runId, sessionId, agent, response.text(), response.data()));
         } finally {
             token.ownerFinished();
+            String recordedOutcome = outcome;
+            String recordedAgent = agent;
+            String recordedError = errorCode;
+            observe(() -> observer.finished(runId, sessionId, recordedOutcome, recordedAgent,
+                    recordedError, System.nanoTime() - started));
         }
     }
 

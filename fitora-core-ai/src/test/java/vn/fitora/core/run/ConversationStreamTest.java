@@ -229,8 +229,12 @@ class ConversationStreamTest {
         UUID session = UUID.randomUUID();
         AtomicInteger completeCalls = new AtomicInteger();
         CountDownLatch finished = new CountDownLatch(1);
+        CountDownLatch firstReleased = new CountDownLatch(1);
         ConversationStore store = inMemoryStore();
         RunStore runs = new RecordingRunStore(store) {
+            @Override public Optional<Runnable> tryReserveExecution(UUID conversation) {
+                return Optional.of(firstReleased::countDown);
+            }
             @Override public void complete(UUID u, UUID c, UUID r, String a, String m) {
                 completeCalls.incrementAndGet();
             }
@@ -249,6 +253,7 @@ class ConversationStreamTest {
         var admitted = service.admit(user, session, "hello", null);
         service.startStream(admitted, event -> { throw new IllegalStateException("client disconnected"); });
         assertThat(finished.await(5, TimeUnit.SECONDS)).isTrue();
+        assertThat(firstReleased.await(5, TimeUnit.SECONDS)).isTrue();
         assertThat(completeCalls).hasValue(1);
         assertThat(observer.lastOutcome).isEqualTo("COMPLETED");
 
