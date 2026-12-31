@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.annotation.Order;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -13,6 +14,7 @@ import org.springframework.beans.factory.annotation.Value;
 import java.time.Duration;
 import vn.fitora.core.agent.Agent;
 import vn.fitora.core.agent.AgentOrchestrator;
+import vn.fitora.core.agent.InputGuardrail;
 import vn.fitora.core.provider.EmbeddingClient;
 import vn.fitora.core.provider.LlmClient;
 import vn.fitora.core.agent.IntentClassifier;
@@ -99,8 +101,14 @@ class AgentConfiguration {
     }
 
     @Bean
-    AgentOrchestrator agentOrchestrator(List<Agent> agents, IntentClassifier classifier) {
-        return new AgentOrchestrator(agents, classifier);
+    @ConditionalOnMissingBean
+    InputGuardrail inputGuardrail() {
+        return InputGuardrail.ALLOW_ALL;
+    }
+
+    @Bean
+    AgentOrchestrator agentOrchestrator(List<Agent> agents, IntentClassifier classifier, InputGuardrail guardrail) {
+        return new AgentOrchestrator(agents, classifier, guardrail);
     }
 
     @Bean
