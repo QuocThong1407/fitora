@@ -67,6 +67,14 @@ fitora:
       multimodal-model: gemini-embedding-2
   security:
     jwt-secret: ${FITORA_JWT_SECRET:}
+  rate-limit:
+    enabled: ${FITORA_RATE_LIMIT_ENABLED:true}
+    chat:
+      requests-per-minute: ${FITORA_RATE_LIMIT_CHAT_PER_MINUTE:20}
+      window: 60s
+    auth:
+      requests-per-minute: ${FITORA_RATE_LIMIT_AUTH_PER_MINUTE:30}
+      window: 60s
 springdoc:
   api-docs:
     enabled: ${FITORA_SWAGGER_ENABLED:false}
