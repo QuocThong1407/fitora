@@ -1,9 +1,11 @@
 # FITORA Project Status
 
-Last updated: 2026-12-28
-Source reviewed: `origin/develop` at `7a8742c` and `feat/swagger-ui`.
+Last updated: 2026-12-31
+Source reviewed: `origin/develop` at `7cea3bb` and `feat/core-guardrail-and-retry-backoff`.
 
 ## Current milestone
+
+Core now exposes `InputGuardrail` in `vn.fitora.core.agent` (wired via `@ConditionalOnMissingBean` with `ALLOW_ALL` default in `AgentConfiguration`) so domain modules can plug in prompt-injection checks before intent classification without editing Core; blocked requests return a safe refusal (`agent=guardrail`, `blockedReason`) without calling the classifier, LLM, or tools, while unexpected guardrail crashes signal `guardrail_failure`. `ProviderRetryPolicy` now applies configurable exponential backoff with bounded jitter (`baseDelay=250ms`, `maxDelay=2s`, `jitterRatio=0.25`, default `maxAttempts=2`) while respecting server `Retry-After` as a floor and aborting when remaining `RunDeadline` falls below `100ms`. HikariCP pool size is configurable via `FITORA_DB_POOL_SIZE` (default `16`, forwarded in `compose.multi-instance.yaml`) to leave headroom above `FITORA_RUN_CAPACITY=10` plus the permanent V14 advisory-lock connection.
 
 Swagger UI (`springdoc-openapi-starter-webmvc-ui` 3.3.0 for Spring Boot 4) is wired in `fitora-bootstrap` to serve the single contract-tested specification [docs/openapi/fitora.yaml](docs/openapi/fitora.yaml) at `/swagger-ui.html` (packaged into `static/openapi/fitora.yaml` via Maven resources and Docker build). Swagger UI is **disabled by default** (`FITORA_SWAGGER_ENABLED=false`) to preserve deny-by-default security and **enabled in the `local` profile** (`FITORA_SWAGGER_ENABLED=true`). When enabled, `SecurityConfiguration` permits read-only `GET` on `/swagger-ui.html`, `/swagger-ui/**`, `/openapi/fitora.yaml`, and `/v3/api-docs/swagger-config`, while keeping `/v3/api-docs` denied.
 
@@ -56,6 +58,8 @@ The modular foundation, public catalog search, unified product storage, and an i
 - Previous catalog smoke used PostgreSQL 17 and a different V2. Current Compose uses pgvector PostgreSQL 16 and V2 core schema. Existing local data requires a planned migration or agreed reset. Do not rewrite applied Flyway history.
 
 ## Verification
+
+- Core guardrail port, retry backoff & Hikari pool config on 2026-12-31: `.\scripts\dev.ps1 test` passed 188 fast tests (Core 41 including `AgentOrchestratorTest` 6 and `ProviderRetryPolicyTest` 8, Fashion 73, Infrastructure 35 including `GeminiRetryTest`, Bootstrap 39 including 7 ArchUnit checks), with 0 failures, errors, or skips. `git diff --check` passed. Full `.\scripts\dev.ps1 verify` has not been run yet on this branch.
 
 - Swagger UI on 2026-12-28: `.\scripts\dev.ps1 test` passed 182 fast tests (Core 35, Fashion 73, Infrastructure 35, Bootstrap 39 including 7 ArchUnit checks and 3 `SecurityConfigurationTest` checks). Focused `.\mvnw.cmd -s .mvn/settings.xml -B -ntp -pl fitora-bootstrap -am '-Dtest=SecurityConfigurationTest,ModuleArchitectureTest' '-Dsurefire.failIfNoSpecifiedTests=false' '-Dit.test=SwaggerUiIT' '-Dfailsafe.failIfNoSpecifiedTests=false' verify` passed `ModuleArchitectureTest` (7), `SecurityConfigurationTest` (3), and `SwaggerUiIT` (1) with PostgreSQL Testcontainers, confirming `/swagger-ui.html`, `/swagger-ui/index.html`, `/v3/api-docs/swagger-config`, and `/openapi/fitora.yaml` work when enabled while `/v3/api-docs` stays denied (`401`) and all Swagger paths stay denied when disabled by default. `dependency:tree` confirmed `org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0` + `org.webjars:swagger-ui:5.36.0` in `fitora-bootstrap` only. Full `.\scripts\dev.ps1 verify` has not been run yet on `feat/swagger-ui`.
 

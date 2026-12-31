@@ -2,7 +2,7 @@
 
 Ngày chốt: 03/12/2026. Chủ dự án chọn deadline mặc định 60 giây cho một run, tối đa hai lần gọi model cho mỗi thao tác đủ điều kiện retry, và HTTP 504 khi run đồng bộ hết deadline. Đây là các giá trị khởi đầu, cần đánh giá lại với Gemini thật và tải thực tế.
 
-Cấu hình `FITORA_RUN_TIMEOUT` dùng cú pháp duration của Spring, mặc định `60s`. Trong run, cả embedding và chat đều dùng tối đa hai attempt cho lỗi tạm thời; ngoài run, adapter thực hiện một lần gọi, ví dụ khi seed. Timeout HTTP cho mỗi attempt tối đa 30 giây và không vượt thời gian run còn lại. Khoảng chờ mặc định giữa các lần thử là 250 ms nếu provider không gửi Retry-After; cần còn ít nhất 100 ms sau khoảng chờ để bắt đầu retry.
+Cấu hình `FITORA_RUN_TIMEOUT` dùng cú pháp duration của Spring, mặc định `60s`. Trong run, cả embedding và chat đều dùng tối đa hai attempt mặc định cho lỗi tạm thời; ngoài run, adapter thực hiện một lần gọi, ví dụ khi seed. Timeout HTTP cho mỗi attempt tối đa 30 giây và không vượt thời gian run còn lại. `ProviderRetryPolicy` áp dụng **exponential backoff kèm jitter** (`baseDelay * 2^(attempt-1)` cộng jitter tối đa 25%, mặc định `baseDelay=250ms`, `maxDelay=2s`), lấy giá trị lớn hơn giữa backoff và `Retry-After` của provider, và chỉ thử lại khi còn ít nhất 100 ms sau khoảng chờ.
 
 ## Phạm vi và ranh giới
 
