@@ -7,7 +7,7 @@ spring:
     username: ${FITORA_DB_USERNAME}
     password: ${FITORA_DB_PASSWORD}
     hikari:
-      maximum-pool-size: 10
+      maximum-pool-size: ${FITORA_DB_POOL_SIZE:16}
       connection-timeout: 10000
   jpa:
     open-in-view: false
