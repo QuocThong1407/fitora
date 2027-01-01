@@ -1,0 +1,228 @@
+{
+  "title": "FITORA Backend Overview",
+  "uid": "fitora-overview",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "tags": ["fitora", "ai-agent", "prometheus"],
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "1. Run Throughput & Rate Limiting",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Runs Finished / sec by Outcome",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (outcome) (rate(fitora_runs_finished_total[1m]))",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ops" } }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Rejections & Rate Limits / sec",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 1 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (reason) (rate(fitora_runs_rejected_total[1m]))",
+          "legendFormat": "run_rejected:{{reason}}"
+        },
+        {
+          "expr": "sum by (scope) (rate(fitora_ratelimit_rejected_total[1m]))",
+          "legendFormat": "ratelimit:{{scope}}"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ops" } }
+    },
+    {
+      "id": 4,
+      "type": "row",
+      "title": "2. Latency & Streaming (FR-13)",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 9 }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Run Duration p50 / p95 / p99",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 10 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(fitora_runs_duration_seconds_bucket[1m])))",
+          "legendFormat": "p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(fitora_runs_duration_seconds_bucket[1m])))",
+          "legendFormat": "p95"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(fitora_runs_duration_seconds_bucket[1m])))",
+          "legendFormat": "p99"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Streaming First Event & First Content p95",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 10 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(fitora_runs_stream_first_event_seconds_bucket[1m])))",
+          "legendFormat": "first_event p95"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(fitora_runs_stream_first_content_seconds_bucket[1m])))",
+          "legendFormat": "first_content p95"
+        },
+        {
+          "expr": "sum(rate(fitora_runs_stream_disconnected_total[1m]))",
+          "legendFormat": "disconnects/s"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    },
+    {
+      "id": 7,
+      "type": "row",
+      "title": "3. Admission, JVM & HikariCP",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 18 }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Run Admission Capacity / Occupied / Lingering",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "fitora_admission_capacity",
+          "legendFormat": "capacity ({{fitora_instance}})"
+        },
+        {
+          "expr": "fitora_admission_occupied",
+          "legendFormat": "occupied ({{fitora_instance}})"
+        },
+        {
+          "expr": "fitora_admission_lingering",
+          "legendFormat": "lingering ({{fitora_instance}})"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "HikariCP Active / Idle / Pending",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 19 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "hikaricp_connections_active",
+          "legendFormat": "active ({{fitora_instance}})"
+        },
+        {
+          "expr": "hikaricp_connections_idle",
+          "legendFormat": "idle ({{fitora_instance}})"
+        },
+        {
+          "expr": "hikaricp_connections_pending",
+          "legendFormat": "pending ({{fitora_instance}})"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "row",
+      "title": "4. Tools, Cache & Gemini Circuit Breaker",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 27 }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Tool Attempts / sec & Cache Hit Rate",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 28 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (tool, outcome) (rate(fitora_tools_attempts_total[1m]))",
+          "legendFormat": "{{tool}}:{{outcome}}"
+        },
+        {
+          "expr": "fitora_cache_hit_rate",
+          "legendFormat": "cache_hit_rate:{{cache}} ({{fitora_instance}})"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Gemini Circuit Breaker State",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 28 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "resilience4j_circuitbreaker_state{name=\"gemini\"}",
+          "legendFormat": "{{state}} ({{fitora_instance}})"
+        },
+        {
+          "expr": "sum by (fitora_instance) (rate(resilience4j_circuitbreaker_not_permitted_calls_total{name=\"gemini\"}[1m]))",
+          "legendFormat": "not_permitted/s ({{fitora_instance}})"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "row",
+      "title": "5. LLM Tokens & Estimated Cost",
+      "gridPos": { "h": 1, "w": 24, "x": 0, "y": 36 }
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "LLM Tokens / sec by Type",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 37 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (provider, model, type) (rate(fitora_llm_tokens_total[1m]))",
+          "legendFormat": "{{provider}}/{{model}}:{{type}}"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Estimated LLM Cost (USD cumulative & rate)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 37 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "expr": "sum by (provider, model) (fitora_llm_estimated_cost_usd_total)",
+          "legendFormat": "total_usd {{provider}}/{{model}}"
+        },
+        {
+          "expr": "sum by (provider, model) (rate(fitora_llm_estimated_cost_usd_total[1m]) * 60)",
+          "legendFormat": "usd_per_min {{provider}}/{{model}}"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD" } }
+    }
+  ]
+}
