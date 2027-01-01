@@ -12,6 +12,7 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 import vn.fitora.core.conversation.Message;
+import vn.fitora.core.provider.LlmUsageObserver;
 import vn.fitora.core.tool.Tool;
 import vn.fitora.core.tool.ToolCall;
 import vn.fitora.core.tool.ToolCallingModel;
@@ -26,10 +27,16 @@ final class GeminiToolCallingModel implements ToolCallingModel {
             .build();
     private final GeminiHttp http;
     private final String model;
+    private final LlmUsageObserver usageObserver;
 
     GeminiToolCallingModel(GeminiHttp http, String model) {
+        this(http, model, LlmUsageObserver.NOOP);
+    }
+
+    GeminiToolCallingModel(GeminiHttp http, String model, LlmUsageObserver usageObserver) {
         this.http = http;
         this.model = model;
+        this.usageObserver = usageObserver == null ? LlmUsageObserver.NOOP : usageObserver;
     }
 
     @Override
@@ -54,7 +61,7 @@ final class GeminiToolCallingModel implements ToolCallingModel {
 
     private Optional<Proposal> parseProposal(ObjectNode request, String response) {
         try {
-            ObjectNode content = readContent(response);
+            ObjectNode content = readContent(response, "tool_propose");
             JsonNode function = null;
             boolean hasVisibleText = false;
             for (JsonNode part : content.path("parts")) {
@@ -98,7 +105,7 @@ final class GeminiToolCallingModel implements ToolCallingModel {
         String responseBody = post(request, timeout);
         try {
             StringBuilder reply = new StringBuilder();
-            for (JsonNode part : readContent(responseBody).path("parts")) {
+            for (JsonNode part : readContent(responseBody, "tool_complete").path("parts")) {
                 if (!part.isObject() || part.has("functionCall") || part.has("toolCall")) throw invalidResponse();
                 JsonNode text = part.path("text");
                 if (!part.path("thought").asBoolean(false) && text.isString()) reply.append(text.asString());
@@ -114,9 +121,11 @@ final class GeminiToolCallingModel implements ToolCallingModel {
         return http.post(GeminiGenerateContent.PATH, model, mapper.writeValueAsString(request), timeout);
     }
 
-    private ObjectNode readContent(String response) {
+    private ObjectNode readContent(String response, String operation) {
         if (response == null || response.isBlank()) throw invalidResponse();
-        JsonNode candidates = mapper.readTree(response).path("candidates");
+        JsonNode root = mapper.readTree(response);
+        GeminiGenerateContent.reportUsage(root, model, operation, usageObserver);
+        JsonNode candidates = root.path("candidates");
         if (!candidates.isArray() || candidates.size() != 1) throw invalidResponse();
         JsonNode candidate = candidates.path(0);
         if (!"STOP".equals(candidate.path("finishReason").asString(""))

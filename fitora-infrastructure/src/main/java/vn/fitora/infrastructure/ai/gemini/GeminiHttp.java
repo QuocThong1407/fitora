@@ -59,6 +59,10 @@ final class GeminiHttp {
         return new GeminiHttp(client, breaker);
     }
 
+    CircuitBreaker circuitBreaker() {
+        return breaker;
+    }
+
     String post(String path, String model, String jsonBody, Duration remaining) {
         Duration timeout = remaining.compareTo(MAX_REQUEST_TIMEOUT) < 0 ? remaining : MAX_REQUEST_TIMEOUT;
         if (timeout.isZero() || timeout.isNegative()) throw new RunDeadlineExceededException();
