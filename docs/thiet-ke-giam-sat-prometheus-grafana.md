@@ -1,7 +1,7 @@
 # Thiết kế giám sát và quan sát với Prometheus & Grafana
 
-> **Trạng thái:** Đề xuất thiết kế cho lát cắt tiếp theo — **chưa triển khai** Prometheus/Grafana và chưa mở `/actuator/prometheus`.
-> Tài liệu này đối chiếu chính xác các metric **đã có trong code** (Micrometer trong bộ nhớ) và các phần **cần bổ sung** để phục vụ đánh giá tải (`OBJ-05`, `OBJ-06`, `NFR-04`, `AC-05`).
+> **Trạng thái:** **Đã triển khai và kiểm chứng smoke test** (nhánh `feat/prometheus-grafana-token-tracking`) — đã tích hợp `micrometer-registry-prometheus`, cô lập `/actuator/prometheus` trên management port, export metric cho LLM token/chi phí ước tính USD, `CacheCounters`, Resilience4j circuit breaker, histogram percentiles, cùng overlay [compose.monitoring.yaml](../compose.monitoring.yaml) với Prometheus alerts và dashboard Grafana provisioning. Đã smoke test Docker Compose (Prometheus scrape `UP` cả `backend-a:8081` & `backend-b:8081`, 5/5 alert rule `ok`, Grafana nạp datasource + 15 panel) và xác minh `usageMetadata` trên Gemini API thật (`gemini-3.5-flash-lite`).
+> Load test k6 trên VM và hiệu chỉnh ngưỡng cảnh báo sẽ thực hiện ở bước tiếp theo (`OBJ-05`, `OBJ-06`, `NFR-04`, `AC-05`).
 
 ---
 
@@ -16,36 +16,52 @@
 
 ---
 
-## 2. Metric hiện có trong code (tính đến 21/12/2026)
+## 2. Metric đã triển khai trong code
 
-Hiện tại Actuator mới expose duy nhất `/actuator/health` ([application.yml](../fitora-bootstrap/src/main/resources/application.yml)); các metric dưới đây đã được đăng ký vào `MeterRegistry` trong bộ nhớ JVM:
+Khi bật `FITORA_ACTUATOR_EXPOSURE=health,prometheus` và tách `FITORA_MANAGEMENT_PORT=8081`, các metric dưới đây được xuất qua `GET :8081/actuator/prometheus` (mọi metric đều gắn common tags `application=fitora-backend`, `fitora_instance=<FITORA_INSTANCE_ID>` để không đụng label `instance` mặc định của Prometheus):
 
 | Nhóm | Metric name | Loại | Labels | Nguồn code |
 | --- | --- | --- | --- | --- |
 | Run lifecycle | `fitora.runs.started` | Counter | — | [RunMonitoring.java](../fitora-bootstrap/src/main/java/vn/fitora/bootstrap/observability/RunMonitoring.java) |
 | Run lifecycle | `fitora.runs.active` | Gauge | — | `RunMonitoring.java` |
 | Run lifecycle | `fitora.runs.finished` | Counter | `outcome` | `RunMonitoring.java` |
-| Run lifecycle | `fitora.runs.duration` | Timer | `outcome` | `RunMonitoring.java` |
+| Run lifecycle | `fitora.runs.duration` | Timer (+histogram) | `outcome` | `RunMonitoring.java` |
 | Admission | `fitora.runs.rejected` | Counter | `reason` (`busy`, `overloaded`) | `RunMonitoring.java` |
 | Admission | `fitora.admission.capacity` | Gauge | — | `RunMonitoring.java` |
 | Admission | `fitora.admission.occupied` | Gauge | — | `RunMonitoring.java` |
 | Admission | `fitora.admission.lingering` | Gauge | — | `RunMonitoring.java` |
-| Streaming (`FR-13`) | `fitora.runs.stream.first_event` | Timer | — | `RunMonitoring.java` |
-| Streaming (`FR-13`) | `fitora.runs.stream.first_content` | Timer | — | `RunMonitoring.java` |
+| Rate limiting | `fitora.ratelimit.rejected` | Counter | `scope` (`chat`, `auth`) | [RateLimitInterceptor.java](../fitora-bootstrap/src/main/java/vn/fitora/bootstrap/security/RateLimitInterceptor.java) |
+| Streaming (`FR-13`) | `fitora.runs.stream.first_event` | Timer (+histogram) | — | `RunMonitoring.java` |
+| Streaming (`FR-13`) | `fitora.runs.stream.first_content` | Timer (+histogram) | — | `RunMonitoring.java` |
 | Streaming (`FR-13`) | `fitora.runs.stream.disconnected` | Counter | — | `RunMonitoring.java` |
 | Tool runtime | `fitora.tools.attempts` | Counter | `tool`, `outcome` | [ToolMonitoring.java](../fitora-bootstrap/src/main/java/vn/fitora/bootstrap/observability/ToolMonitoring.java) |
-| Tool runtime | `fitora.tools.execution.duration` | Timer | `tool`, `outcome` | `ToolMonitoring.java` |
+| Tool runtime | `fitora.tools.execution.duration` | Timer (+histogram) | `tool`, `outcome` | `ToolMonitoring.java` |
+| LLM usage & cost | `fitora.llm.calls` | Counter | `provider`, `model`, `operation` | [LlmUsageMonitoring.java](../fitora-bootstrap/src/main/java/vn/fitora/bootstrap/observability/LlmUsageMonitoring.java) |
+| LLM usage & cost | `fitora.llm.tokens` | Counter | `provider`, `model`, `operation`, `type` (`input`, `output`, `thought`, `cached_input`) | `LlmUsageMonitoring.java` |
+| LLM usage & cost | `fitora.llm.estimated.cost.usd` | Counter | `provider`, `model`, `operation` | `LlmUsageMonitoring.java` |
+| Cache | `fitora.cache.requests` | FunctionCounter | `cache` (`embedding`, `catalog`), `result` (`hit`, `miss`, `error`) | [InfrastructureMetricsConfiguration.java](../fitora-bootstrap/src/main/java/vn/fitora/bootstrap/observability/InfrastructureMetricsConfiguration.java) |
+| Cache | `fitora.cache.hit.rate` | Gauge | `cache` (`embedding`, `catalog`) | `InfrastructureMetricsConfiguration.java` |
+| Circuit breaker | `resilience4j.circuitbreaker.state` | Gauge | `name`, `state` | `InfrastructureMetricsConfiguration.java` |
+| Circuit breaker | `resilience4j.circuitbreaker.failure.rate` | Gauge | `name` | `InfrastructureMetricsConfiguration.java` |
+| Circuit breaker | `resilience4j.circuitbreaker.buffered.calls` | Gauge | `name`, `kind` | `InfrastructureMetricsConfiguration.java` |
+| Circuit breaker | `resilience4j.circuitbreaker.calls` | Counter | `name`, `kind` (`successful`, `failed`, `ignored`) | `InfrastructureMetricsConfiguration.java` |
+| Circuit breaker | `resilience4j.circuitbreaker.not.permitted.calls` | Counter | `name` | `InfrastructureMetricsConfiguration.java` |
 
-Ngoài ra, khi bật `micrometer-registry-prometheus` trên Spring Boot Actuator, các metric hệ thống sẵn có sẽ tự động xuất hiện: `jvm_memory_*`, `jvm_gc_*`, `jvm_threads_*`, `process_cpu_usage`, `hikaricp_connections_*`, `http_server_requests_*`.
+Ngoài ra, Spring Boot Actuator tự động xuất: `jvm_memory_*`, `jvm_gc_*`, `jvm_threads_*`, `process_cpu_usage`, `hikaricp_connections_*`, `http_server_requests_*`.
 
 ---
 
-## 3. Khoảng trống cần bổ sung khi triển khai giám sát
+## 3. Chạy nhanh stack giám sát cục bộ
 
-1. **Circuit Breaker của Gemini (`GeminiHttp.java`):** Hiện mới ghi log khi đổi trạng thái; cần bind `CircuitBreaker` vào Micrometer (`TaggedCircuitBreakerMetrics`) để vẽ đồ thị `CLOSED` / `OPEN` / `HALF_OPEN` và số cuộc gọi bị từ chối khi breaker mở.
-2. **Cache Embedding & Catalog (`CacheCounters.java`):** Hiện dùng `AtomicLong` và log định kỳ; cần đăng ký counter Micrometer theo nhãn cố định (`cache=embedding|catalog`, `result=hit|miss|error`) để theo dõi hit rate theo thời gian thực trên Grafana.
-3. **Histogram percentiles (p50/p95/p99):** Bật `management.metrics.distribution.percentiles-histogram` cho `fitora.runs.duration`, `fitora.runs.stream.first_event`, `fitora.runs.stream.first_content` và `fitora.tools.execution.duration` để tính chính xác `histogram_quantile(...)` khi gộp nhiều instance (`backend-a`, `backend-b`).
-4. **PostgreSQL & Container metrics (tùy chọn khi benchmark VM):** Cân nhắc thêm `postgres_exporter` / `cAdvisor` nếu cần đối chiếu CPU/RAM và lock/connection của database trong cùng dashboard khi load test (`OBJ-06`).
+```powershell
+# Cần thiết lập FITORA_DB_PASSWORD, FITORA_JWT_SECRET, GRAFANA_ADMIN_PASSWORD trong .env
+docker compose -f compose.yaml -f compose.multi-instance.yaml -f compose.monitoring.yaml up -d --build
+```
+
+- Prometheus UI (loopback): `http://127.0.0.1:9090` (config: [prometheus.yml](../monitoring/prometheus/prometheus.yml), rules: [alerts.yml](../monitoring/prometheus/alerts.yml)).
+- Grafana UI (loopback): `http://127.0.0.1:3000` (dashboard tự nạp: [fitora-overview.json](../monitoring/grafana/dashboards/fitora-overview.json)).
+- `/actuator/prometheus` **chỉ** mở trên cổng management nội bộ (`8081` trong container) và trả `401`/`403` trên cổng API public (`8080`).
+- **Phần còn mở:** `postgres_exporter` / `cAdvisor` (tùy chọn khi benchmark VM), load test k6 3 pha, chụp ảnh dashboard Grafana thực tế và hiệu chỉnh ngưỡng cảnh báo sau khi chạy tải (`OBJ-05`, `OBJ-06`).
 
 ---
 

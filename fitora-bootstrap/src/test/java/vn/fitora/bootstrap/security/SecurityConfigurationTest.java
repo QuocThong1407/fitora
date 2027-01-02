@@ -40,6 +40,12 @@ class SecurityConfigurationTest {
         mvc.perform(get("/openapi/fitora.yaml").with(user("test"))).andExpect(status().isForbidden());
     }
 
+    @Test
+    void prometheusEndpointIsDeniedOnPublicApiPort() throws Exception {
+        mvc.perform(get("/actuator/prometheus")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/actuator/prometheus").with(user("test"))).andExpect(status().isForbidden());
+    }
+
     @RestController
     static class ProtectedController {
         @GetMapping("/test/protected")

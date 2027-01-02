@@ -6,16 +6,23 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 import vn.fitora.core.provider.LlmClient;
+import vn.fitora.core.provider.LlmUsageObserver;
 import vn.fitora.core.conversation.Message;
 
 public class GeminiLlmClient implements LlmClient {
     private final GeminiHttp http;
     private final String model;
+    private final LlmUsageObserver usageObserver;
     private final JsonMapper mapper = JsonMapper.builder().build();
 
     GeminiLlmClient(GeminiHttp http, String model) {
+        this(http, model, LlmUsageObserver.NOOP);
+    }
+
+    GeminiLlmClient(GeminiHttp http, String model, LlmUsageObserver usageObserver) {
         this.http = http;
         this.model = model;
+        this.usageObserver = usageObserver == null ? LlmUsageObserver.NOOP : usageObserver;
     }
 
     @Override
@@ -28,8 +35,10 @@ public class GeminiLlmClient implements LlmClient {
         ObjectNode body = GeminiGenerateContent.request(mapper, messages);
         String response = http.post(GeminiGenerateContent.PATH, model, mapper.writeValueAsString(body), timeout);
 
+        JsonNode root = mapper.readTree(response);
+        GeminiGenerateContent.reportUsage(root, model, "chat", usageObserver);
         StringBuilder text = new StringBuilder();
-        for (JsonNode part : mapper.readTree(response).path("candidates").path(0).path("content").path("parts")) {
+        for (JsonNode part : root.path("candidates").path(0).path("content").path("parts")) {
             text.append(part.path("text").asString(""));
         }
         if (text.isEmpty()) {

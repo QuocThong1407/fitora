@@ -1,0 +1,52 @@
+groups:
+  - name: fitora-alerts
+    rules:
+      - alert: FitoraAdmissionLingeringWorkers
+        expr: fitora_admission_lingering > 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Lingering workers holding run admission capacity"
+          description: "Instance {{ $labels.fitora_instance }} has {{ $value }} lingering worker(s) after timeout."
+
+      - alert: FitoraHighOverloadRate
+        expr: >
+          (sum by (fitora_instance) (rate(fitora_runs_rejected_total{reason="overloaded"}[3m]))
+          / clamp_min(sum by (fitora_instance) (rate(fitora_runs_started_total[3m]))
+          + sum by (fitora_instance) (rate(fitora_runs_rejected_total[3m])), 0.001)) > 0.05
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High RUN_OVERLOADED rejection rate"
+          description: "Instance {{ $labels.fitora_instance }} is rejecting more than 5% of turns as overloaded."
+
+      - alert: FitoraGeminiCircuitBreakerOpen
+        expr: resilience4j_circuitbreaker_state{name="gemini",state="open"} == 1
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Gemini circuit breaker is OPEN"
+          description: "Instance {{ $labels.fitora_instance }} opened the Gemini circuit breaker."
+
+      - alert: FitoraHikariConnectionsPending
+        expr: hikaricp_connections_pending > 0
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Database connections waiting in HikariCP pool"
+          description: "Instance {{ $labels.fitora_instance }} has {{ $value }} pending DB connection(s)."
+
+      - alert: FitoraHighRunFailureRate
+        expr: >
+          (sum by (fitora_instance) (rate(fitora_runs_finished_total{outcome="FAILED"}[5m]))
+          / clamp_min(sum by (fitora_instance) (rate(fitora_runs_finished_total[5m])), 0.001)) > 0.02
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Run failure rate above 2%"
+          description: "Instance {{ $labels.fitora_instance }} has a FAILED run ratio exceeding 2% over 5m."
