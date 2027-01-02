@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('doctor', 'test', 'verify', 'build', 'run', 'db-up', 'db-seed-catalog', 'db-stop', 'eval-gemini-catalog')]
+    [ValidateSet('doctor', 'test', 'verify', 'build', 'run', 'db-up', 'db-seed-catalog', 'db-stop', 'eval-gemini-catalog', 'eval-gemini-stream')]
     [string]$Action = 'doctor',
     [ValidatePattern('^gemini-[a-z0-9.-]+$')]
     [string]$GeminiModel,
@@ -76,6 +76,18 @@ try {
             )
             if ($GeminiModel) { $evalArguments += "-Dfitora.eval.model=$GeminiModel" }
             if ($GeminiCase) { $evalArguments += "-Dfitora.eval.case=$GeminiCase" }
+            Invoke-Native '.\mvnw.cmd' ($evalArguments + 'verify')
+        }
+        'eval-gemini-stream' {
+            Assert-Docker
+            $evalArguments = @(
+                '-s', '.mvn/settings.xml', '-B', '-ntp', '-pl', 'fitora-bootstrap', '-am',
+                '-Dtest=ChatStreamControllerTest,ConversationStreamTest',
+                '-Dsurefire.failIfNoSpecifiedTests=false',
+                '-Dit.test=LiveGeminiStreamEval', '-Dfailsafe.failIfNoSpecifiedTests=false',
+                '-Dfitora.eval.live-gemini=true'
+            )
+            if ($GeminiModel) { $evalArguments += "-Dfitora.eval.model=$GeminiModel" }
             Invoke-Native '.\mvnw.cmd' ($evalArguments + 'verify')
         }
         'build' { Invoke-Native '.\mvnw.cmd' @('-s', '.mvn/settings.xml', '-B', '-ntp', 'package', '-DskipTests') }

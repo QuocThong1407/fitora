@@ -2,6 +2,7 @@
 package vn.fitora.infrastructure.ai.mock;
 
 import java.util.List;
+import java.util.concurrent.CancellationException;
 import vn.fitora.core.provider.LlmClient;
 import vn.fitora.core.provider.LlmUsage;
 import vn.fitora.core.provider.LlmUsageObserver;
@@ -11,17 +12,31 @@ import vn.fitora.core.conversation.MessageRole;
 public class MockLlmClient implements LlmClient {
     private static final System.Logger LOG = System.getLogger(MockLlmClient.class.getName());
     private final LlmUsageObserver usageObserver;
+    private final long delayMs;
 
     public MockLlmClient() {
-        this(LlmUsageObserver.NOOP);
+        this(LlmUsageObserver.NOOP, 0L);
     }
 
     public MockLlmClient(LlmUsageObserver usageObserver) {
+        this(usageObserver, 0L);
+    }
+
+    public MockLlmClient(LlmUsageObserver usageObserver, long delayMs) {
         this.usageObserver = usageObserver == null ? LlmUsageObserver.NOOP : usageObserver;
+        this.delayMs = Math.max(0L, delayMs);
     }
 
     @Override
     public String chat(List<Message> messages) {
+        if (delayMs > 0L) {
+            try {
+                Thread.sleep(delayMs);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new CancellationException("Mock LLM call interrupted");
+            }
+        }
         boolean stylistPrompt = messages.stream().anyMatch(m -> m.role() == MessageRole.SYSTEM
                 && m.content().contains("Bạn là Fitora Stylist"));
         String reply;
