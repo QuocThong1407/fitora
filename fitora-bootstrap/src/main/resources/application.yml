@@ -72,6 +72,8 @@ fitora:
       lock-timeout-ms: ${FITORA_RUN_DB_LOCK_TIMEOUT_MS:1000}
   llm:
     provider: ${FITORA_LLM_PROVIDER:mock}
+    mock:
+      delay-ms: ${FITORA_MOCK_LLM_DELAY_MS:0}
     gemini:
       api-key: ${GEMINI_API_KEY:}
       base-url: https://generativelanguage.googleapis.com/v1beta
