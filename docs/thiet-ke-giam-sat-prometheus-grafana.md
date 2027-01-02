@@ -1,7 +1,7 @@
 # Thiết kế giám sát và quan sát với Prometheus & Grafana
 
-> **Trạng thái:** **Đã triển khai** (nhánh `feat/prometheus-grafana-token-tracking`) — đã tích hợp `micrometer-registry-prometheus`, cô lập `/actuator/prometheus` trên management port, export metric cho LLM token/chi phí ước tính USD, `CacheCounters`, Resilience4j circuit breaker, histogram percentiles, cùng overlay [compose.monitoring.yaml](../compose.monitoring.yaml) với Prometheus alerts và dashboard Grafana provisioning.
-> Kiểm chứng live với Docker Compose (Prometheus + Grafana scrape thực tế) và load test k6 trên VM sẽ thực hiện ở bước tiếp theo (`OBJ-05`, `OBJ-06`, `NFR-04`, `AC-05`).
+> **Trạng thái:** **Đã triển khai và kiểm chứng smoke test** (nhánh `feat/prometheus-grafana-token-tracking`) — đã tích hợp `micrometer-registry-prometheus`, cô lập `/actuator/prometheus` trên management port, export metric cho LLM token/chi phí ước tính USD, `CacheCounters`, Resilience4j circuit breaker, histogram percentiles, cùng overlay [compose.monitoring.yaml](../compose.monitoring.yaml) với Prometheus alerts và dashboard Grafana provisioning. Đã smoke test Docker Compose (Prometheus scrape `UP` cả `backend-a:8081` & `backend-b:8081`, 5/5 alert rule `ok`, Grafana nạp datasource + 15 panel) và xác minh `usageMetadata` trên Gemini API thật (`gemini-3.5-flash-lite`).
+> Load test k6 trên VM và hiệu chỉnh ngưỡng cảnh báo sẽ thực hiện ở bước tiếp theo (`OBJ-05`, `OBJ-06`, `NFR-04`, `AC-05`).
 
 ---
 
@@ -61,7 +61,7 @@ docker compose -f compose.yaml -f compose.multi-instance.yaml -f compose.monitor
 - Prometheus UI (loopback): `http://127.0.0.1:9090` (config: [prometheus.yml](../monitoring/prometheus/prometheus.yml), rules: [alerts.yml](../monitoring/prometheus/alerts.yml)).
 - Grafana UI (loopback): `http://127.0.0.1:3000` (dashboard tự nạp: [fitora-overview.json](../monitoring/grafana/dashboards/fitora-overview.json)).
 - `/actuator/prometheus` **chỉ** mở trên cổng management nội bộ (`8081` trong container) và trả `401`/`403` trên cổng API public (`8080`).
-- **Phần còn mở:** `postgres_exporter` / `cAdvisor` (tùy chọn khi benchmark VM), kiểm chứng end-to-end Docker Compose với Prometheus/Grafana scrape thực tế, và hiệu chỉnh ngưỡng cảnh báo sau khi chạy k6 (`OBJ-05`, `OBJ-06`).
+- **Phần còn mở:** `postgres_exporter` / `cAdvisor` (tùy chọn khi benchmark VM), load test k6 3 pha, chụp ảnh dashboard Grafana thực tế và hiệu chỉnh ngưỡng cảnh báo sau khi chạy tải (`OBJ-05`, `OBJ-06`).
 
 ---
 
