@@ -15,6 +15,7 @@ x-backend: &backend
     FITORA_RATE_LIMIT_ENABLED: ${FITORA_RATE_LIMIT_ENABLED:-true}
     FITORA_RATE_LIMIT_CHAT_PER_MINUTE: ${FITORA_RATE_LIMIT_CHAT_PER_MINUTE:-20}
     FITORA_RATE_LIMIT_AUTH_PER_MINUTE: ${FITORA_RATE_LIMIT_AUTH_PER_MINUTE:-30}
+    FITORA_FORWARD_HEADERS_STRATEGY: ${FITORA_FORWARD_HEADERS_STRATEGY:-native}
     GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     FITORA_CACHE_MEMBERS: backend-a:5701,backend-b:5701
   depends_on:
@@ -48,3 +49,21 @@ services:
       FITORA_INSTANCE_ID: backend-b
     ports:
       - "127.0.0.1:${FITORA_BACKEND_B_PORT:-8081}:8080"
+
+  nginx:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:${FITORA_NGINX_PORT:-8082}:80"
+    depends_on:
+      backend-a:
+        condition: service_healthy
+      backend-b:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/nginx-health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped

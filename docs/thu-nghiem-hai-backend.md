@@ -1,13 +1,22 @@
 # Chạy hai backend bằng Docker Compose
 
-`compose.yaml` chạy PostgreSQL. Thêm `compose.multi-instance.yaml` để chạy hai backend từ cùng image Java 21. Mỗi backend dùng một ID ổn định và một cổng trên máy chạy Docker. [Cách Compose ghép nhiều file](https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/)
+`compose.yaml` chạy PostgreSQL. Thêm `compose.multi-instance.yaml` để chạy hai backend từ cùng image Java 21 phía sau reverse proxy Nginx (`nginx:1.27-alpine`). Mỗi backend dùng một ID ổn định và một cổng trên máy chạy Docker. [Cách Compose ghép nhiều file](https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/)
 
 | Service | `FITORA_INSTANCE_ID` | URL mặc định |
 |---|---|---|
+| `nginx` | — | `http://127.0.0.1:8082` |
 | `backend-a` | `backend-a` | `http://127.0.0.1:8080` |
 | `backend-b` | `backend-b` | `http://127.0.0.1:8081` |
 
-Hai backend dùng cùng PostgreSQL qua địa chỉ nội bộ `postgres:5432` và cùng khóa ký JWT. Compose đợi PostgreSQL sẵn sàng rồi mới khởi động backend. Health check của mỗi backend gọi `/actuator/health/readiness`. [Thứ tự khởi động của Compose](https://docs.docker.com/compose/how-tos/startup-order/)
+Cấu hình Nginx ([nginx/nginx.conf](../nginx/nginx.conf)):
+- Cân bằng tải `least_conn` kèm `keepalive 32`, `max_fails=2 fail_timeout=10s`.
+- Tắt buffering/cache (`proxy_buffering off`, `proxy_cache off`, `proxy_request_buffering off`, `X-Accel-Buffering: no`) và tăng timeout `120s` cho `POST /api/chat/stream` (SSE).
+- `client_max_body_size 8m` để không chặn upload ảnh 5MB (`POST /api/chat/image`).
+- Chặn `/actuator/prometheus` tại Nginx (`403`) để bảo vệ metric nội bộ (`NFR-03`).
+- Không bật `non_idempotent` trên `proxy_next_upstream` để tránh gửi lặp một `POST` đã được backend tiếp nhận.
+- Backend mặc định `server.forward-headers-strategy=none`; riêng trong Compose multi-instance bật `native` vì traffic đi qua Nginx nội bộ.
+
+Hai backend dùng cùng PostgreSQL qua địa chỉ nội bộ `postgres:5432` và cùng khóa ký JWT. Compose đợi PostgreSQL sẵn sàng rồi mới khởi động backend, và đợi cả hai backend healthy rồi mới khởi động Nginx. Health check của mỗi backend gọi `/actuator/health/readiness`, của Nginx gọi `/nginx-health`. [Thứ tự khởi động của Compose](https://docs.docker.com/compose/how-tos/startup-order/)
 
 ## Khởi động
 
@@ -31,7 +40,17 @@ Hai URL mặc định chỉ lắng nghe trên loopback của máy chạy Docker.
 4. Gọi `GET /api/runs/{runId}` trên B với mã run do A trả về. Gọi `GET /api/conversations/{sessionId}/messages` trên B và kiểm tra thấy cả hai tin nhắn người dùng.
 5. Tra hai `runId` trong `agent.runs`. Kết quả mong đợi là hai run `COMPLETED`, một thuộc `backend-a` và một thuộc `backend-b`. [OpenAPI](openapi/fitora.yaml)
 
-Cấu hình này cấp hai địa chỉ trực tiếp cho trình phát tải. Khi đo tải hai instance, phân phối request vào cả hai URL và ghi lại tỉ lệ phân phối.
+Cấu hình này cấp cổng duy nhất qua Nginx (`http://127.0.0.1:8082`) và vẫn giữ hai địa chỉ loopback trực tiếp để debug/so sánh.
+
+## Kiểm tra failover tự động qua Nginx
+
+Chạy kịch bản PowerShell cô lập (dùng project tạm `fitora-nginx-failover` và tự dọn dẹp container/volume sau khi chạy):
+
+```powershell
+.\scripts\test-nginx-failover.ps1
+```
+
+Kịch bản xác minh 5 pha: health & chặn `/actuator/prometheus` (`403`) → phân tải đều & SSE qua Nginx (`backend-a` & `backend-b`) → dừng `backend-a` và tiếp tục cùng `sessionId` + SSE trên `backend-b` → bật lại `backend-a` và chờ hết `fail_timeout=10s` để xác nhận quay lại upstream → dọn dẹp tài nguyên tạm.
 
 ## Dừng backend
 
